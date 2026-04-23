@@ -7,7 +7,7 @@ const K_BG_ENABLED = "satark.bgEnabled.v1";
 
 export type HistoryEntry = {
   id: string;
-  source: "SMS" | "CALL" | "UPI";
+  source: "SMS" | "CALL" | "UPI" | "EMAIL";
   sender: string;
   status: "SAFE" | "SUSPICIOUS" | "SCAM";
   category: string;

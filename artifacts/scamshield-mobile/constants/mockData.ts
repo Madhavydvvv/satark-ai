@@ -1,4 +1,4 @@
-export type Source = "SMS" | "CALL" | "UPI";
+export type Source = "SMS" | "CALL" | "UPI" | "EMAIL";
 
 export type ScanItem = {
   id: string;

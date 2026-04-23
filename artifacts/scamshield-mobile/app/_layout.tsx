@@ -36,12 +36,8 @@ function RootLayoutNav() {
         options={{ title: "Call Watch", presentation: "card" }}
       />
       <Stack.Screen
-        name="email"
-        options={{ title: "Email scam check", presentation: "card" }}
-      />
-      <Stack.Screen
         name="email-sync"
-        options={{ title: "Gmail inbox scan", presentation: "card" }}
+        options={{ title: "Email auto-scan", presentation: "card" }}
       />
       <Stack.Screen
         name="email-inbox"

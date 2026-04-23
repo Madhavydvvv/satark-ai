@@ -94,14 +94,14 @@ export default function ScanScreen() {
             <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Verify your last call</Text>
           </Pressable>
           <Pressable
-            onPress={() => router.push("/email")}
+            onPress={() => router.push("/email-sync")}
             style={({ pressed }) => [styles.quickCard, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
           >
             <View style={[styles.quickIcon, { backgroundColor: colors.primary + "15" }]}>
               <Feather name="mail" size={18} color={colors.primary} />
             </View>
-            <Text style={[styles.quickTitle, { color: colors.foreground }]}>Email scam check</Text>
-            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Paste a suspicious email</Text>
+            <Text style={[styles.quickTitle, { color: colors.foreground }]}>Email auto-scan</Text>
+            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Reads your inbox automatically</Text>
           </Pressable>
         </View>
 

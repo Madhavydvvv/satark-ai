@@ -2,7 +2,7 @@ import * as BackgroundFetch from "expo-background-fetch";
 import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
 
-import { analyze } from "@/lib/api";
+import { analyze, syncGmail } from "@/lib/api";
 import { checkPermissions, loadDeviceItems } from "@/lib/deviceLogs";
 import { configureNotifications, notifyScam, requestNotificationPermission } from "@/lib/notifications";
 import { appendHistory, extractAmount, loadSeenSms, saveSeenSms } from "@/lib/storage";
@@ -19,16 +19,46 @@ TaskManager.defineTask(BG_TASK, async () => {
 async function runScan() {
     try {
       const perms = await checkPermissions();
-      if (!perms.sms && !perms.calls) return BackgroundFetch.BackgroundFetchResult.NoData;
+      const seen = new Set(await loadSeenSms());
+      let foundThreat = false;
+
+      // Email auto-scan via Gmail API (server-side OAuth, no native permission needed)
+      try {
+        const gmail = await syncGmail();
+        for (const m of gmail.messages) {
+          const key = `gmail:${m.id}`;
+          if (seen.has(key)) continue;
+          await appendHistory({
+            id: key,
+            source: "EMAIL",
+            sender: m.from,
+            status: m.status,
+            category: "EMAIL",
+            amount: extractAmount(`${m.subject} ${m.snippet}`),
+            scannedAt: Date.now(),
+          });
+          if (m.status !== "SAFE") {
+            foundThreat = true;
+            await notifyScam({ sender: m.from, preview: m.subject || m.snippet, status: m.status });
+          }
+          seen.add(key);
+        }
+      } catch {
+        /* gmail unavailable — continue with sms/calls */
+      }
+
+      if (!perms.sms && !perms.calls) {
+        await saveSeenSms(Array.from(seen));
+        return foundThreat ? BackgroundFetch.BackgroundFetchResult.NewData : BackgroundFetch.BackgroundFetchResult.NoData;
+      }
 
       const items = await loadDeviceItems(10);
-      if (items.length === 0) return BackgroundFetch.BackgroundFetchResult.NoData;
-
-      const seen = new Set(await loadSeenSms());
       const fresh = items.filter((it) => !seen.has(it.id));
-      if (fresh.length === 0) return BackgroundFetch.BackgroundFetchResult.NoData;
+      if (fresh.length === 0) {
+        await saveSeenSms(Array.from(seen));
+        return foundThreat ? BackgroundFetch.BackgroundFetchResult.NewData : BackgroundFetch.BackgroundFetchResult.NoData;
+      }
 
-      let foundThreat = false;
       for (const it of fresh) {
         try {
           const result = await analyze(it.text, it.category);
