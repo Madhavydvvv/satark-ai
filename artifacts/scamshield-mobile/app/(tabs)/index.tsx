@@ -57,7 +57,7 @@ export default function ScanScreen() {
       >
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={[type.largeTitle, { color: colors.foreground }]}>Satark</Text>
+            <Text style={[type.largeTitle, { color: colors.foreground }]}>Satark AI</Text>
             <Text style={[styles.kicker, { color: colors.mutedForeground }]}>
               {liveMode ? "Live · SMS & call inbox" : "Demo · Sample data"}
             </Text>
