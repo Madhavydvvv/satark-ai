@@ -64,56 +64,62 @@ export function ScanDial({ progress, scanning, threats, onPress }: Props) {
   };
 
   return (
-    <View style={styles.wrap}>
-      <Svg width={SIZE} height={SIZE}>
-        <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={colors.track} strokeWidth={STROKE} fill="none" />
-        <AnimatedCircle
-          cx={SIZE / 2}
-          cy={SIZE / 2}
-          r={RADIUS}
-          stroke={verdictColor}
-          strokeWidth={STROKE}
-          strokeLinecap="round"
-          fill="none"
-          strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={dashOffset}
-          transform={`rotate(-90, ${SIZE / 2}, ${SIZE / 2})`}
-        />
-      </Svg>
+    <View style={styles.outer}>
+      <View style={styles.dial}>
+        <Svg width={SIZE} height={SIZE}>
+          <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={colors.track} strokeWidth={STROKE} fill="none" />
+          <AnimatedCircle
+            cx={SIZE / 2}
+            cy={SIZE / 2}
+            r={RADIUS}
+            stroke={verdictColor}
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={`${circumference} ${circumference}`}
+            strokeDashoffset={dashOffset}
+            transform={`rotate(-90, ${SIZE / 2}, ${SIZE / 2})`}
+          />
+        </Svg>
 
-      <View style={styles.center} pointerEvents="box-none">
-        <Animated.View style={{ transform: [{ scale: pulse }] }}>
-          <Pressable
-            onPress={handlePress}
-            disabled={scanning}
-            testID="dial-scan"
-            style={({ pressed }) => [
-              styles.button,
-              {
-                backgroundColor: colors.card,
-                opacity: pressed ? 0.92 : 1,
-                shadowColor: "#000",
-              },
-            ]}
-          >
-            <Feather
-              name={scanning ? "loader" : threats > 0 ? "alert-octagon" : "shield"}
-              size={42}
-              color={verdictColor}
-            />
-          </Pressable>
-        </Animated.View>
-        <Text style={[styles.label, { color: colors.mutedForeground }]}>
-          {scanning ? "Scanning" : "Tap to scan"}
-        </Text>
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          <View style={styles.center} pointerEvents="box-none">
+            <Animated.View style={{ transform: [{ scale: pulse }] }}>
+              <Pressable
+                onPress={handlePress}
+                disabled={scanning}
+                testID="dial-scan"
+                style={({ pressed }) => [
+                  styles.button,
+                  {
+                    backgroundColor: colors.card,
+                    opacity: pressed ? 0.92 : 1,
+                    shadowColor: "#000",
+                  },
+                ]}
+              >
+                <Feather
+                  name={scanning ? "loader" : threats > 0 ? "alert-octagon" : "shield"}
+                  size={42}
+                  color={verdictColor}
+                />
+              </Pressable>
+            </Animated.View>
+          </View>
+        </View>
       </View>
+
+      <Text style={[styles.label, { color: colors.mutedForeground }]}>
+        {scanning ? "Scanning" : "Tap to scan"}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center", alignSelf: "center" },
-  center: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 14 },
+  outer: { alignItems: "center", alignSelf: "center" },
+  dial: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
   button: {
     width: 132,
     height: 132,
@@ -125,5 +131,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
-  label: { fontFamily: "Inter_500Medium", fontSize: 13, letterSpacing: 0.2 },
+  label: { fontFamily: "Inter_500Medium", fontSize: 13, letterSpacing: 0.2, marginTop: 14 },
 });
