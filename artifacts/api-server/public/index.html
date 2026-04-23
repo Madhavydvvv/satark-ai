@@ -3,35 +3,73 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ScamShield AI</title>
+    <title>ScamShield AI — Detect scams in seconds</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main class="container">
-      <header class="hero">
-        <h1>🛡️ ScamShield AI</h1>
-        <p class="subtitle">
-          Paste a message, link, or email. We'll tell you if it smells like a
-          scam — and why.
-        </p>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-glow" aria-hidden="true"></div>
+
+    <main class="shell">
+      <header class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3z"
+              fill="url(#g)"
+              stroke="rgba(255,255,255,.2)"
+              stroke-width="0.5"
+            />
+            <defs>
+              <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#7cf3c8" />
+                <stop offset="1" stop-color="#4f8cff" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span>ScamShield<span class="dot">.</span>AI</span>
+        </div>
+        <span class="pill">Powered by GPT-4o-mini</span>
       </header>
 
-      <section class="card panel">
+      <section class="hero">
+        <h1>
+          Spot scams <span class="grad">before</span> they cost you.
+        </h1>
+        <p>
+          Paste any message, link, or email. ScamShield AI tells you whether
+          it's safe, suspicious, or a scam — and exactly why.
+        </p>
+      </section>
+
+      <section class="composer">
         <textarea
           id="input"
-          placeholder="Paste a suspicious message, URL, or email here..."
           rows="6"
+          placeholder="Paste a suspicious text, link, or email here..."
+          maxlength="5000"
         ></textarea>
-        <div class="actions">
-          <button id="analyzeBtn" class="primary">Analyze</button>
-          <button id="sampleBtn" class="ghost">Try Sample</button>
+        <div class="bar">
+          <div class="meta">
+            <span id="count">0</span> / 5000
+          </div>
+          <div class="buttons">
+            <button id="sampleBtn" class="ghost" type="button">Try Sample</button>
+            <button id="analyzeBtn" class="primary" type="button">
+              <span class="btn-label">Analyze</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+          </div>
         </div>
       </section>
 
       <section id="result" class="result hidden" aria-live="polite"></section>
 
-      <footer class="foot">Powered by GPT-4o-mini</footer>
+      <footer class="foot">
+        Built for hackathons. Not financial advice — always double-check before
+        clicking.
+      </footer>
     </main>
 
     <script src="script.js"></script>

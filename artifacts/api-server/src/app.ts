@@ -14,23 +14,16 @@ app.use(
     logger,
     serializers: {
       req(req) {
-        return {
-          id: req.id,
-          method: req.method,
-          url: req.url?.split("?")[0],
-        };
+        return { id: req.id, method: req.method, url: req.url?.split("?")[0] };
       },
       res(res) {
-        return {
-          statusCode: res.statusCode,
-        };
+        return { statusCode: res.statusCode };
       },
     },
   }),
 );
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "1mb" }));
 
 app.use("/api", router);
 
@@ -41,60 +34,72 @@ const openai = new OpenAI({
   baseURL: process.env["AI_INTEGRATIONS_OPENAI_BASE_URL"],
 });
 
-const SYSTEM_PROMPT =
-  "You are a scam detection AI. Classify the input as SAFE, SUSPICIOUS, or SCAM. Provide a confidence percentage (0-100) and 2-4 short bullet-point reasons. Keep reasons short and clear. Highlight red flags like urgency, suspicious links, OTP requests, or financial threats.";
+const SYSTEM_PROMPT = `You are ScamShield AI, an expert scam detector.
+For any input (message, link, email), reply with strict JSON:
+{ "status": "SAFE" | "SUSPICIOUS" | "SCAM",
+  "confidence": <integer 0-100>,
+  "reasons": [<2-4 short bullet strings>] }
+Keep reasons short and clear. Flag urgency, suspicious links, OTP/credential requests, and financial threats.`;
+
+type AnalyzeResult = {
+  status: "SAFE" | "SUSPICIOUS" | "SCAM";
+  confidence: number;
+  reasons: string[];
+};
+
+function normalize(raw: string): AnalyzeResult {
+  let parsed: Record<string, unknown> = {};
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    /* fall through */
+  }
+
+  const allowed = ["SAFE", "SUSPICIOUS", "SCAM"] as const;
+  const upper = String(parsed["status"] ?? "").toUpperCase();
+  const status = (allowed as readonly string[]).includes(upper)
+    ? (upper as AnalyzeResult["status"])
+    : "SUSPICIOUS";
+
+  const rawConf = parsed["confidence"];
+  let confidence = typeof rawConf === "number" ? Math.round(rawConf) : 0;
+  if (confidence < 0) confidence = 0;
+  if (confidence > 100) confidence = 100;
+
+  const rawReasons = parsed["reasons"];
+  const reasons = Array.isArray(rawReasons)
+    ? rawReasons
+        .map((r) => (typeof r === "string" ? r.trim() : ""))
+        .filter((r) => r.length > 0)
+        .slice(0, 4)
+    : [];
+
+  return { status, confidence, reasons };
+}
 
 app.post("/analyze", async (req: Request, res: Response) => {
-  try {
-    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
-    if (!text) {
-      return res
-        .status(400)
-        .json({ error: "Field 'text' is required." });
-    }
+  const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+  if (!text) {
+    return res.status(400).json({ error: "Field 'text' is required." });
+  }
+  if (text.length > 5000) {
+    return res
+      .status(400)
+      .json({ error: "Input too long (max 5000 characters)." });
+  }
 
+  try {
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Analyze the following input and reply ONLY with strict JSON of the shape {"status":"SAFE|SUSPICIOUS|SCAM","confidence":<0-100 integer>,"reasons":["short reason 1","short reason 2","short reason 3"]}. Input:\n\n${text}`,
-        },
+        { role: "user", content: text },
       ],
       response_format: { type: "json_object" },
     });
 
     const raw = completion.choices[0]?.message?.content ?? "{}";
-    let parsed: {
-      status?: string;
-      confidence?: number;
-      reasons?: unknown;
-    } = {};
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      parsed = {};
-    }
-
-    const allowed = ["SAFE", "SUSPICIOUS", "SCAM"];
-    const upperStatus = (parsed.status ?? "").toString().toUpperCase();
-    const status = allowed.includes(upperStatus) ? upperStatus : "SUSPICIOUS";
-
-    let confidence =
-      typeof parsed.confidence === "number"
-        ? Math.round(parsed.confidence)
-        : 0;
-    if (confidence < 0) confidence = 0;
-    if (confidence > 100) confidence = 100;
-
-    const reasons = Array.isArray(parsed.reasons)
-      ? parsed.reasons
-          .map((r) => (typeof r === "string" ? r.trim() : ""))
-          .filter((r) => r.length > 0)
-      : [];
-
-    return res.json({ status, confidence, reasons });
+    return res.json(normalize(raw));
   } catch (err) {
     req.log.error({ err }, "analyze failed");
     return res
