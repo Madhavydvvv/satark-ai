@@ -171,7 +171,44 @@ export default function SettingsScreen() {
       >
         <Text style={[type.largeTitle, { color: colors.foreground }]}>Settings</Text>
 
-        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.lg }]}>Appearance</Text>
+        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.lg }]}>Protection</Text>
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          {PERMS.map((p, i) => (
+            <SettingRow key={p.label} row={p} last={i === PERMS.length - 1} />
+          ))}
+        </View>
+
+        <Pressable
+          onPress={refreshItems}
+          style={({ pressed }) => [
+            styles.refreshBtn,
+            { backgroundColor: pressed ? colors.muted : colors.card },
+          ]}
+        >
+          <Feather name="refresh-cw" size={15} color={colors.foreground} />
+          <Text style={[styles.refreshText, { color: colors.foreground }]}>Re-scan inbox now</Text>
+        </Pressable>
+
+        <Text style={[styles.note, { color: colors.mutedForeground }]}>
+          {isAndroid
+            ? liveMode
+              ? "Live mode active — Satark is reading your real SMS inbox and call log on this device."
+              : deviceLogsAvailable
+              ? "Grant SMS and Call permissions above to switch from sample data to your real inbox."
+              : "Native SMS/Call modules aren't included in Expo Go. Install the Android dev client to enable live scanning."
+            : "iOS doesn't allow apps to read SMS or call logs. The lists you see are sample data so you can preview the protection."}
+        </Text>
+
+        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>About</Text>
+        <View style={[styles.aboutCard, { backgroundColor: colors.card }]}>
+          <Text style={[styles.aboutTitle, { color: colors.foreground }]}>Satark AI</Text>
+          <Text style={[styles.aboutBody, { color: colors.mutedForeground }]}>
+            Detection by Gemini · Link checks by Google Safe Browsing · Built for India scam-prevention.
+          </Text>
+          <Text style={[styles.aboutVersion, { color: colors.mutedForeground }]}>Version 1.0</Text>
+        </View>
+
+        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>Appearance</Text>
         <View style={[styles.themeRow, { backgroundColor: colors.muted }]}>
           {THEME_OPTIONS.map((opt) => {
             const active = themePref === opt.key;
@@ -207,43 +244,6 @@ export default function SettingsScreen() {
               </Pressable>
             );
           })}
-        </View>
-
-        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>Protection</Text>
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          {PERMS.map((p, i) => (
-            <SettingRow key={p.label} row={p} last={i === PERMS.length - 1} />
-          ))}
-        </View>
-
-        <Pressable
-          onPress={refreshItems}
-          style={({ pressed }) => [
-            styles.refreshBtn,
-            { backgroundColor: pressed ? colors.muted : colors.card },
-          ]}
-        >
-          <Feather name="refresh-cw" size={15} color={colors.foreground} />
-          <Text style={[styles.refreshText, { color: colors.foreground }]}>Re-scan inbox now</Text>
-        </Pressable>
-
-        <Text style={[styles.note, { color: colors.mutedForeground }]}>
-          {isAndroid
-            ? liveMode
-              ? "Live mode active — Satark is reading your real SMS inbox and call log on this device."
-              : deviceLogsAvailable
-              ? "Grant SMS and Call permissions above to switch from sample data to your real inbox."
-              : "Native SMS/Call modules aren't included in Expo Go. Install the Android dev client to enable live scanning."
-            : "iOS doesn't allow apps to read SMS or call logs. The lists you see are sample data so you can preview the protection."}
-        </Text>
-
-        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>About</Text>
-        <View style={[styles.aboutCard, { backgroundColor: colors.card }]}>
-          <Text style={[styles.aboutTitle, { color: colors.foreground }]}>Satark</Text>
-          <Text style={[styles.aboutBody, { color: colors.mutedForeground }]}>
-            Detection by Gemini · Link checks by Google Safe Browsing · Built for India scam-prevention.
-          </Text>
-          <Text style={[styles.aboutVersion, { color: colors.mutedForeground }]}>Version 1.0</Text>
         </View>
       </ScrollView>
     </Background>
