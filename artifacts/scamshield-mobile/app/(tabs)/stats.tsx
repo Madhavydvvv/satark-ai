@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
@@ -9,12 +9,22 @@ import { useColors } from "@/hooks/useColors";
 import { spacing, type } from "@/constants/theme";
 import { loadHistory, type HistoryEntry } from "@/lib/storage";
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type RangeKey = "1d" | "7d" | "30d" | "90d" | "all";
+const RANGES: { key: RangeKey; label: string; days: number | null; kicker: string }[] = [
+  { key: "1d", label: "1D", days: 1, kicker: "Last 24 hours" },
+  { key: "7d", label: "7D", days: 7, kicker: "Last 7 days" },
+  { key: "30d", label: "30D", days: 30, kicker: "Last 30 days" },
+  { key: "90d", label: "90D", days: 90, kicker: "Last 90 days" },
+  { key: "all", label: "All", days: null, kicker: "All time" },
+];
 
 export default function StatsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [range, setRange] = useState<RangeKey>("7d");
 
   useFocusEffect(
     useCallback(() => {
@@ -22,38 +32,41 @@ export default function StatsScreen() {
     }, []),
   );
 
-  const week = useMemo(() => {
-    const now = Date.now();
-    return history.filter((e) => now - e.scannedAt < WEEK_MS);
-  }, [history]);
+  const activeRange = RANGES.find((r) => r.key === range) ?? RANGES[1];
+
+  const filtered = useMemo(() => {
+    if (activeRange.days === null) return history;
+    const cutoff = Date.now() - activeRange.days * DAY_MS;
+    return history.filter((e) => e.scannedAt >= cutoff);
+  }, [history, activeRange]);
 
   const totals = useMemo(() => {
-    const scam = week.filter((e) => e.status === "SCAM").length;
-    const susp = week.filter((e) => e.status === "SUSPICIOUS").length;
-    const safe = week.filter((e) => e.status === "SAFE").length;
-    const moneySaved = week
+    const scam = filtered.filter((e) => e.status === "SCAM").length;
+    const susp = filtered.filter((e) => e.status === "SUSPICIOUS").length;
+    const safe = filtered.filter((e) => e.status === "SAFE").length;
+    const moneySaved = filtered
       .filter((e) => e.status !== "SAFE" && typeof e.amount === "number")
       .reduce((s, e) => s + (e.amount ?? 0), 0);
-    return { scam, susp, safe, total: week.length, moneySaved };
-  }, [week]);
+    return { scam, susp, safe, total: filtered.length, moneySaved };
+  }, [filtered]);
 
   const byCategory = useMemo(() => {
     const map = new Map<string, number>();
-    for (const e of week) {
+    for (const e of filtered) {
       if (e.status === "SAFE") continue;
       map.set(e.category, (map.get(e.category) ?? 0) + 1);
     }
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
-  }, [week]);
+  }, [filtered]);
 
   const topSenders = useMemo(() => {
     const map = new Map<string, number>();
-    for (const e of week) {
+    for (const e of filtered) {
       if (e.status === "SAFE") continue;
       map.set(e.sender, (map.get(e.sender) ?? 0) + 1);
     }
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  }, [week]);
+  }, [filtered]);
 
   const maxCat = Math.max(1, ...byCategory.map(([, n]) => n));
 
@@ -68,7 +81,39 @@ export default function StatsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={[type.largeTitle, { color: colors.foreground }]}>Stats</Text>
-        <Text style={[styles.kicker, { color: colors.mutedForeground }]}>Last 7 days</Text>
+        <Text style={[styles.kicker, { color: colors.mutedForeground }]}>{activeRange.kicker}</Text>
+
+        <View style={[styles.rangeRow, { backgroundColor: colors.muted }]}>
+          {RANGES.map((r) => {
+            const active = r.key === range;
+            return (
+              <Pressable
+                key={r.key}
+                onPress={() => setRange(r.key)}
+                style={[
+                  styles.rangeChip,
+                  active && {
+                    backgroundColor: colors.card,
+                    shadowColor: "#000",
+                    shadowOpacity: 0.06,
+                    shadowRadius: 4,
+                    shadowOffset: { width: 0, height: 1 },
+                    elevation: 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.rangeChipText,
+                    { color: active ? colors.foreground : colors.mutedForeground },
+                  ]}
+                >
+                  {r.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <View style={[styles.heroCard, { backgroundColor: colors.card }]}>
           <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>Money you didn't lose</Text>
@@ -156,7 +201,10 @@ function StatCell({ label, value, accent, bg, fg, muted }: {
 }
 
 const styles = StyleSheet.create({
-  kicker: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 2, marginBottom: spacing.lg },
+  kicker: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 2, marginBottom: spacing.md },
+  rangeRow: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4, marginBottom: spacing.lg },
+  rangeChip: { flex: 1, paddingVertical: 8, alignItems: "center", borderRadius: 9 },
+  rangeChipText: { fontFamily: "Inter_600SemiBold", fontSize: 13, letterSpacing: -0.1 },
   heroCard: { padding: spacing.xl, borderRadius: 20, marginBottom: spacing.md },
   heroLabel: { fontFamily: "Inter_500Medium", fontSize: 13 },
   heroValue: { fontFamily: "Inter_700Bold", fontSize: 40, marginTop: 6, letterSpacing: -1 },
