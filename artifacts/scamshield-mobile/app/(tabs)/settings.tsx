@@ -199,15 +199,6 @@ export default function SettingsScreen() {
             : "iOS doesn't allow apps to read SMS or call logs. The lists you see are sample data so you can preview the protection."}
         </Text>
 
-        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>About</Text>
-        <View style={[styles.aboutCard, { backgroundColor: colors.card }]}>
-          <Text style={[styles.aboutTitle, { color: colors.foreground }]}>Satark AI</Text>
-          <Text style={[styles.aboutBody, { color: colors.mutedForeground }]}>
-            Detection by Gemini · Link checks by Google Safe Browsing · Built for India scam-prevention.
-          </Text>
-          <Text style={[styles.aboutVersion, { color: colors.mutedForeground }]}>Version 1.0</Text>
-        </View>
-
         <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>Appearance</Text>
         <View style={[styles.themeRow, { backgroundColor: colors.muted }]}>
           {THEME_OPTIONS.map((opt) => {
@@ -245,6 +236,10 @@ export default function SettingsScreen() {
             );
           })}
         </View>
+
+        <Text style={[styles.aboutLine, { color: colors.mutedForeground }]}>
+          Satark AI · v1.0
+        </Text>
       </ScrollView>
     </Background>
   );
@@ -264,10 +259,7 @@ const styles = StyleSheet.create({
   },
   refreshText: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
   note: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: spacing.md, paddingHorizontal: 4, lineHeight: 18 },
-  aboutCard: { borderRadius: 16, padding: spacing.lg, gap: 4 },
-  aboutTitle: { fontFamily: "Inter_700Bold", fontSize: 17, letterSpacing: -0.3 },
-  aboutBody: { fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 4, lineHeight: 18 },
-  aboutVersion: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 8 },
+  aboutLine: { fontFamily: "Inter_400Regular", fontSize: 12, textAlign: "center", marginTop: spacing.xl },
   themeRow: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4 },
   themeChip: {
     flex: 1,
