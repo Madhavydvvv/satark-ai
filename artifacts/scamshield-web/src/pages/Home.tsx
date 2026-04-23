@@ -233,7 +233,7 @@ export default function Home() {
             Powered by Gemini · Hindi · English · Hinglish
           </div>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-            ScamShield
+            Satark AI
           </h1>
           <p className="mt-3 text-base text-slate-600 sm:text-lg">
             Paste any suspicious message, link, UPI ID or email. Get an instant verdict
@@ -441,7 +441,7 @@ export default function Home() {
         </div>
 
         <footer className="mt-10 text-center text-xs text-slate-400">
-          Built for the hackathon · ScamShield team · Detection by Gemini, links checked by Google Safe Browsing
+          Built for India · Satark AI · Detection by Gemini, links checked by Google Safe Browsing
         </footer>
       </div>
     </div>

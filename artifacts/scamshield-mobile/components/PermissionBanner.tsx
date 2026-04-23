@@ -8,7 +8,7 @@ export function PermissionBanner({ source }: { source: "Messages" | "Calls" | "U
     <View style={[styles.wrap, { backgroundColor: colors.accent, borderColor: colors.primary + "22" }]}>
       <Feather name="info" size={14} color={colors.accentForeground} />
       <Text style={[styles.text, { color: colors.accentForeground }]} numberOfLines={2}>
-        Demo data shown. In production, ScamShield reads recent {source} on your device with your permission.
+        Demo data shown. In production, Satark AI reads recent {source} on your device with your permission.
       </Text>
     </View>
   );

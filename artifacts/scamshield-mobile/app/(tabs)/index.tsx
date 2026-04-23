@@ -8,7 +8,6 @@ import { Background } from "@/components/Background";
 import { ScanDial } from "@/components/ScanDial";
 import { SourceIcon } from "@/components/SourceIcon";
 import { StatusBadge } from "@/components/StatusBadge";
-import { MOCK_ITEMS } from "@/constants/mockData";
 import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
 import { timeAgo } from "@/lib/format";
@@ -16,35 +15,35 @@ import { timeAgo } from "@/lib/format";
 export default function ScanScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { scans, scanMany, scanning, lastScanAt } = useScans();
+  const { scans, scanMany, scanning, lastScanAt, items, liveMode } = useScans();
 
   const stats = useMemo(() => {
     let scanned = 0;
     let threats = 0;
-    for (const item of MOCK_ITEMS) {
+    for (const item of items) {
       const r = scans[item.id]?.result;
       if (r) {
         scanned += 1;
         if (r.status !== "SAFE") threats += 1;
       }
     }
-    return { scanned, threats, total: MOCK_ITEMS.length };
-  }, [scans]);
+    return { scanned, threats, total: items.length || 1 };
+  }, [scans, items]);
 
   const recent = useMemo(() => {
-    const arr = MOCK_ITEMS
+    const arr = items
       .map((item) => ({ item, scan: scans[item.id] }))
       .filter((x) => x.scan?.result || x.scan?.error)
       .sort((a, b) => (b.scan?.scannedAt ?? 0) - (a.scan?.scannedAt ?? 0))
       .slice(0, 4);
     return arr;
-  }, [scans]);
+  }, [scans, items]);
 
   const progress = stats.scanned / stats.total;
 
   const handleScan = () => {
     if (scanning) return;
-    scanMany(MOCK_ITEMS.map((m) => ({ id: m.id, text: m.text, category: m.category })));
+    scanMany(items.map((m) => ({ id: m.id, text: m.text, category: m.category })));
   };
 
   return (
@@ -57,7 +56,12 @@ export default function ScanScreen() {
         }}
       >
         <View style={styles.headerRow}>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>Security Scan</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { color: colors.foreground }]}>Satark AI</Text>
+            <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
+              {liveMode ? "Live • SMS & Call Inbox" : "Demo • Sample data"}
+            </Text>
+          </View>
           <Pressable
             onPress={() => router.navigate("/alerts")}
             style={[styles.bell, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -184,6 +188,11 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     fontSize: 26,
     letterSpacing: -0.4,
+  },
+  headerSub: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 11,
+    marginTop: 2,
   },
   bell: {
     width: 40,

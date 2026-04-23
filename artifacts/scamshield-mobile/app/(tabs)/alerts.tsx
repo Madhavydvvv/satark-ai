@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
 import { SourceIcon } from "@/components/SourceIcon";
-import { MOCK_ITEMS } from "@/constants/mockData";
 import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
 import { timeAgo } from "@/lib/format";
@@ -37,11 +36,11 @@ const RISK_META = {
 export default function AlertsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { scans, scanMany, scanning } = useScans();
+  const { scans, scanMany, scanning, items } = useScans();
   const [filter, setFilter] = useState<FilterKey>("all");
 
   const alerts = useMemo(() => {
-    return MOCK_ITEMS
+    return items
       .map((item) => {
         const scan = scans[item.id];
         const result = scan?.result;
@@ -51,19 +50,19 @@ export default function AlertsScreen() {
       .filter((x) => x.scan?.result && x.bucket !== "none")
       .filter((x) => filter === "all" || x.bucket === filter)
       .sort((a, b) => (b.scan?.scannedAt ?? 0) - (a.scan?.scannedAt ?? 0));
-  }, [scans, filter]);
+  }, [scans, items, filter]);
 
   const totalThreats = useMemo(() => {
     let n = 0;
-    for (const item of MOCK_ITEMS) {
+    for (const item of items) {
       const s = scans[item.id]?.result?.status;
       if (s && s !== "SAFE") n += 1;
     }
     return n;
-  }, [scans]);
+  }, [scans, items]);
 
   const handleScan = () =>
-    scanMany(MOCK_ITEMS.map((m) => ({ id: m.id, text: m.text, category: m.category })));
+    scanMany(items.map((m) => ({ id: m.id, text: m.text, category: m.category })));
 
   return (
     <Background>

@@ -54,7 +54,7 @@ const CATEGORY_GUIDANCE: Record<string, string> = {
 function buildSystemPrompt(category: string): string {
   const cat = (category || "AUTO").toUpperCase();
   const tail = CATEGORY_GUIDANCE[cat] ?? CATEGORY_GUIDANCE["OTHER"];
-  return `You are ScamShield AI, an expert detector of Indian online scams (UPI fraud, fake jobs, OTP theft, fake KYC/courier, lottery, investment fraud, WhatsApp impersonation, phishing).
+  return `You are Satark AI, an expert detector of Indian online scams (UPI fraud, fake jobs, OTP theft, fake KYC/courier, lottery, investment fraud, WhatsApp impersonation, phishing).
 
 The user will paste a message, link, UPI ID, or email. Analyze it and reply with STRICT JSON ONLY (no markdown, no commentary), matching this shape exactly:
 

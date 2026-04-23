@@ -1,22 +1,31 @@
 {
   "expo": {
-    "name": "ScamShield Mobile",
+    "name": "Satark AI",
     "slug": "scamshield-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "scamshield-mobile",
+    "scheme": "satark-ai",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "ai.satark.app"
     },
-    "android": {},
+    "android": {
+      "package": "ai.satark.app",
+      "permissions": [
+        "android.permission.READ_SMS",
+        "android.permission.READ_CALL_LOG",
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.INTERNET"
+      ]
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },

@@ -1,25 +1,21 @@
 import { Feather } from "@expo/vector-icons";
-import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
+import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
+import { deviceLogsAvailable, requestPermissions } from "@/lib/deviceLogs";
 
 type Row = {
   icon: React.ComponentProps<typeof Feather>["name"];
   label: string;
   desc: string;
-  defaultOn?: boolean;
+  value: boolean;
   disabled?: boolean;
+  onChange?: (v: boolean) => void;
 };
-
-const PERMS: Row[] = [
-  { icon: "message-square", label: "Read SMS", desc: "Scan inbox for fraud (Android only)", defaultOn: true, disabled: true },
-  { icon: "phone", label: "Read call log", desc: "Flag suspicious incoming numbers", defaultOn: true, disabled: true },
-  { icon: "credit-card", label: "Monitor UPI requests", desc: "Warn before approving collect requests", defaultOn: true, disabled: true },
-  { icon: "bell", label: "Real-time notifications", desc: "Pop a warning when a scam is detected", defaultOn: true, disabled: true },
-  { icon: "share-2", label: "Share-to-scan", desc: "Share text from any app into ScamShield", defaultOn: true, disabled: true },
-];
 
 function SettingRow({ row, last }: { row: Row; last: boolean }) {
   const colors = useColors();
@@ -32,7 +28,11 @@ function SettingRow({ row, last }: { row: Row; last: boolean }) {
         <Text style={[styles.rowLabel, { color: colors.foreground }]}>{row.label}</Text>
         <Text style={[styles.rowDesc, { color: colors.mutedForeground }]}>{row.desc}</Text>
       </View>
-      <Switch value={row.defaultOn ?? false} disabled={row.disabled} />
+      <Switch
+        value={row.value}
+        disabled={row.disabled}
+        onValueChange={row.onChange}
+      />
     </View>
   );
 }
@@ -40,6 +40,75 @@ function SettingRow({ row, last }: { row: Row; last: boolean }) {
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { permissions, setPermissions, refreshItems, liveMode } = useScans();
+  const [requesting, setRequesting] = useState(false);
+
+  const isAndroid = Platform.OS === "android";
+
+  const handleToggle = async (kind: "sms" | "calls") => {
+    if (!isAndroid) {
+      Alert.alert(
+        "Android only",
+        "iOS does not allow third-party apps to read SMS or call logs. Install the Android build to enable live scanning.",
+      );
+      return;
+    }
+    if (!deviceLogsAvailable) {
+      Alert.alert(
+        "Native modules required",
+        "Live SMS/Call scanning requires the dev client / production APK build (the SMS and Call Log native modules aren't included in Expo Go).",
+      );
+      return;
+    }
+    if (permissions[kind]) {
+      Alert.alert(
+        "Revoke permission",
+        "Long-press the app icon → App info → Permissions to revoke.",
+      );
+      return;
+    }
+    setRequesting(true);
+    const granted = await requestPermissions();
+    setPermissions(granted);
+    setRequesting(false);
+    if (!granted.sms && !granted.calls) {
+      Alert.alert("Permissions denied", "Without these, Satark AI can't auto-scan your inbox.");
+    }
+  };
+
+  const PERMS: Row[] = [
+    {
+      icon: "message-square",
+      label: "Read SMS inbox",
+      desc: isAndroid ? "Auto-scan recent messages for fraud" : "Android only",
+      value: permissions.sms,
+      disabled: !isAndroid || requesting,
+      onChange: () => handleToggle("sms"),
+    },
+    {
+      icon: "phone",
+      label: "Read call log",
+      desc: isAndroid ? "Flag suspicious incoming numbers" : "Android only",
+      value: permissions.calls,
+      disabled: !isAndroid || requesting,
+      onChange: () => handleToggle("calls"),
+    },
+    {
+      icon: "credit-card",
+      label: "Monitor UPI requests",
+      desc: "Warn before approving collect requests",
+      value: true,
+      disabled: true,
+    },
+    {
+      icon: "bell",
+      label: "Real-time notifications",
+      desc: "Pop a warning when a scam is detected",
+      value: true,
+      disabled: true,
+    },
+  ];
+
   return (
     <Background>
       <ScrollView
@@ -57,15 +126,38 @@ export default function SettingsScreen() {
             <SettingRow key={p.label} row={p} last={i === PERMS.length - 1} />
           ))}
         </View>
+
+        <Pressable
+          onPress={refreshItems}
+          style={({ pressed }) => [
+            styles.refreshBtn,
+            {
+              backgroundColor: pressed ? colors.muted : colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Feather name="refresh-cw" size={14} color={colors.primary} />
+          <Text style={[styles.refreshText, { color: colors.primary }]}>
+            Re-scan inbox now
+          </Text>
+        </Pressable>
+
         <Text style={[styles.note, { color: colors.mutedForeground }]}>
-          Demo build — real device permissions are not requested. The lists you see are sample data so iOS users can preview the protection.
+          {isAndroid
+            ? liveMode
+              ? "Live mode active — Satark AI is reading your real SMS inbox and call log on this device."
+              : deviceLogsAvailable
+              ? "Grant SMS and Call permissions above to switch from sample data to your real inbox."
+              : "Native SMS/Call modules aren't included in Expo Go. Install the Android dev client / APK build to enable live scanning."
+            : "iOS doesn't allow apps to read SMS or call logs. The lists you see are sample data so you can preview the protection."}
         </Text>
 
         <Text style={[styles.sectionLabel, { color: colors.mutedForeground, marginTop: 22 }]}>ABOUT</Text>
         <View style={[styles.aboutCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.aboutTitle, { color: colors.foreground }]}>ScamShield Mobile</Text>
+          <Text style={[styles.aboutTitle, { color: colors.foreground }]}>Satark AI</Text>
           <Text style={[styles.aboutBody, { color: colors.mutedForeground }]}>
-            Detection by Gemini · Link checks by Google Safe Browsing · Built for the hackathon
+            Detection by Gemini · Link checks by Google Safe Browsing · Built for India scam-prevention
           </Text>
         </View>
       </ScrollView>
@@ -99,6 +191,17 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowLabel: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
   rowDesc: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 1 },
+  refreshBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  refreshText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
   note: {
     fontFamily: "Inter_400Regular",
     fontSize: 12,

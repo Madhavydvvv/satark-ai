@@ -1,5 +1,8 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Platform } from "react-native";
 import { analyze, type AnalyzeResult } from "@/lib/api";
+import { MOCK_ITEMS, type ScanItem } from "@/constants/mockData";
+import { checkPermissions, loadDeviceItems, type DevicePermissions } from "@/lib/deviceLogs";
 
 type ScanState = {
   loading: boolean;
@@ -9,6 +12,11 @@ type ScanState = {
 };
 
 type ScansContextValue = {
+  items: ScanItem[];
+  liveMode: boolean;
+  permissions: DevicePermissions;
+  refreshItems: () => Promise<void>;
+  setPermissions: (p: DevicePermissions) => void;
   scans: Record<string, ScanState>;
   lastScanAt?: number;
   scanning: boolean;
@@ -22,6 +30,47 @@ export function ScansProvider({ children }: { children: React.ReactNode }) {
   const [scans, setScans] = useState<Record<string, ScanState>>({});
   const [lastScanAt, setLastScanAt] = useState<number | undefined>(undefined);
   const [scanning, setScanning] = useState(false);
+  const [items, setItems] = useState<ScanItem[]>(MOCK_ITEMS);
+  const [liveMode, setLiveMode] = useState(false);
+  const [permissions, setPermissionsState] = useState<DevicePermissions>({
+    sms: false,
+    calls: false,
+  });
+
+  const refreshItems = useCallback(async () => {
+    if (Platform.OS !== "android") {
+      setItems(MOCK_ITEMS);
+      setLiveMode(false);
+      return;
+    }
+    const perms = await checkPermissions();
+    setPermissionsState(perms);
+    if (!perms.sms && !perms.calls) {
+      setItems(MOCK_ITEMS);
+      setLiveMode(false);
+      return;
+    }
+    const live = await loadDeviceItems(12);
+    if (live.length === 0) {
+      setItems(MOCK_ITEMS);
+      setLiveMode(false);
+    } else {
+      setItems(live);
+      setLiveMode(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshItems();
+  }, [refreshItems]);
+
+  const setPermissions = useCallback(
+    (p: DevicePermissions) => {
+      setPermissionsState(p);
+      if (p.sms || p.calls) refreshItems();
+    },
+    [refreshItems],
+  );
 
   const scanItem = useCallback(async (id: string, text: string, category = "AUTO") => {
     setScans((s) => ({ ...s, [id]: { loading: true } }));
@@ -37,15 +86,15 @@ export function ScansProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const scanMany = useCallback(
-    async (items: { id: string; text: string; category?: string }[]) => {
+    async (toScan: { id: string; text: string; category?: string }[]) => {
       setScanning(true);
       setScans((s) => {
         const next = { ...s };
-        for (const it of items) next[it.id] = { loading: true };
+        for (const it of toScan) next[it.id] = { loading: true };
         return next;
       });
       await Promise.all(
-        items.map(async (it) => {
+        toScan.map(async (it) => {
           try {
             const result = await analyze(it.text, it.category ?? "AUTO");
             setScans((s) => ({ ...s, [it.id]: { loading: false, result, scannedAt: Date.now() } }));
@@ -64,8 +113,19 @@ export function ScansProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ scans, lastScanAt, scanning, scanItem, scanMany }),
-    [scans, lastScanAt, scanning, scanItem, scanMany],
+    () => ({
+      items,
+      liveMode,
+      permissions,
+      refreshItems,
+      setPermissions,
+      scans,
+      lastScanAt,
+      scanning,
+      scanItem,
+      scanMany,
+    }),
+    [items, liveMode, permissions, refreshItems, setPermissions, scans, lastScanAt, scanning, scanItem, scanMany],
   );
 
   return <ScansContext.Provider value={value}>{children}</ScansContext.Provider>;
