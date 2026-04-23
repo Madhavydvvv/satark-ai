@@ -47,3 +47,7 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Local runtime data (contains user tokens, OAuth credentials, PII — never commit)
+artifacts/api-server/data/
+

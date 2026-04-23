@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
+import { ActivityIndicator, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -30,15 +31,24 @@ function RootLayoutNav() {
   const segments = useSegments();
   const router = useRouter();
 
+  const onLogin = segments[0] === "login";
+
   useEffect(() => {
     if (!ready) return;
-    const onLogin = segments[0] === "login";
     if (!user && !onLogin) {
       router.replace("/login");
     } else if (user && onLogin) {
       router.replace("/");
     }
-  }, [ready, user, segments, router]);
+  }, [ready, user, onLogin, router]);
+
+  if (!ready || (!user && !onLogin) || (user && onLogin)) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
+        <ActivityIndicator color="#2a6bff" />
+      </View>
+    );
+  }
 
   return (
     <Stack screenOptions={{ headerBackTitle: "Back" }}>

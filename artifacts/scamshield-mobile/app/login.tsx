@@ -2,7 +2,6 @@ import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -34,11 +33,13 @@ export default function LoginScreen() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [normalizedPhone, setNormalizedPhone] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   const sendOtp = async () => {
+    setError(null);
     const trimmed = phone.replace(/\s+/g, "");
     if (trimmed.length < 10) {
-      Alert.alert("Invalid number", "Enter a valid mobile number.");
+      setError("Enter a valid 10-digit mobile number.");
       return;
     }
     setBusy(true);
@@ -47,50 +48,65 @@ export default function LoginScreen() {
       setNormalizedPhone(r.phone);
       setStep("otp");
     } catch (err) {
-      Alert.alert("Could not send OTP", err instanceof Error ? err.message : "Try again.");
+      const msg = err instanceof Error ? err.message : "Could not send OTP. Try again.";
+      setError(msg);
     } finally {
       setBusy(false);
     }
   };
 
   const verify = async () => {
+    setError(null);
     if (!/^\d{4,8}$/.test(code.trim())) {
-      Alert.alert("Invalid code", "Enter the 6-digit code from your SMS.");
+      setError("Enter the 6-digit code from your SMS.");
       return;
     }
     setBusy(true);
     try {
       await signIn(normalizedPhone, code.trim());
     } catch (err) {
-      Alert.alert("Verification failed", err instanceof Error ? err.message : "Wrong or expired code.");
+      const msg = err instanceof Error ? err.message : "Verification failed. Try again.";
+      setError(msg);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.root, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24 }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
         <View style={styles.container}>
-          <Image
-            source={require("@/assets/images/logo-mark-transparent.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          <View style={styles.header}>
+            <Image
+              source={require("@/assets/images/logo-mark-transparent.png")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
 
-          <Text style={styles.title}>
-            {step === "phone" ? "Welcome Back" : "Verify Number"}
-          </Text>
-          <Text style={styles.subtitle}>
-            {step === "phone"
-              ? "Sign in to protect your device"
-              : `Enter the code we sent to ${normalizedPhone}`}
-          </Text>
+            <Text style={styles.title}>
+              {step === "phone" ? "Welcome Back" : "Verify Number"}
+            </Text>
+            <Text style={styles.subtitle}>
+              {step === "phone"
+                ? "Sign in to protect your device"
+                : `Enter the code we sent to ${normalizedPhone}`}
+            </Text>
+          </View>
 
           <View style={styles.form}>
+            {error && (
+              <View
+                style={styles.errorBanner}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+              >
+                <Feather name="alert-circle" size={16} color="#b00020" />
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            )}
             {step === "phone" ? (
               <>
                 <Text style={styles.label}>Phone Number</Text>
@@ -160,6 +176,7 @@ export default function LoginScreen() {
                   onPress={() => {
                     setStep("phone");
                     setCode("");
+                    setError(null);
                   }}
                   style={styles.linkBtn}
                 >
@@ -184,26 +201,38 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: spacing.xl,
     alignItems: "center",
-    justifyContent: "center",
   },
-  logo: { width: 80, height: 80, marginBottom: spacing.lg },
+  header: { alignItems: "center", marginTop: spacing.lg, marginBottom: spacing.xl },
+  logo: { width: 88, height: 88, marginBottom: spacing.lg },
   title: {
     fontFamily: "Inter_700Bold",
-    fontSize: 28,
+    fontSize: 30,
     color: TEXT,
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
     textAlign: "center",
   },
   subtitle: {
     fontFamily: "Inter_400Regular",
     fontSize: 14,
     color: MUTED,
-    marginTop: 6,
-    marginBottom: spacing.xl,
+    marginTop: 8,
     textAlign: "center",
     paddingHorizontal: 16,
   },
-  form: { width: "100%", maxWidth: 380 },
+  form: { width: "100%", maxWidth: 380, marginTop: spacing.md },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#fef2f2",
+    borderColor: "#fecaca",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: spacing.md,
+  },
+  errorText: { flex: 1, fontFamily: "Inter_500Medium", fontSize: 13, color: "#b00020", lineHeight: 18 },
   label: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 14,
