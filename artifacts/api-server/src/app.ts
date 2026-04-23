@@ -6,6 +6,14 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import { extractUrls, checkUrls, type UrlVerdict } from "./lib/safeBrowsing";
 import { listRecentGmail } from "./lib/gmail";
+import {
+  buildAuthUrl,
+  clearStored,
+  exchangeCodeForToken,
+  getRedirectUri,
+  getStatus,
+  isConfigured,
+} from "./lib/googleOauth";
 
 const app: Express = express();
 
@@ -203,6 +211,48 @@ async function analyzeText(text: string, category: string) {
   const raw = completion.text ?? "{}";
   return { ...normalize(raw, text), urls: urlVerdicts };
 }
+
+app.get("/api/google/status", async (_req: Request, res: Response) => {
+  const status = await getStatus();
+  return res.json({ ...status, redirectUri: getRedirectUri() });
+});
+
+app.get("/api/google/auth", (_req: Request, res: Response) => {
+  if (!isConfigured()) {
+    return res
+      .status(503)
+      .send("Google OAuth not configured. Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET.");
+  }
+  const state = Math.random().toString(36).slice(2, 12);
+  return res.redirect(buildAuthUrl(state));
+});
+
+app.get("/api/google/callback", async (req: Request, res: Response) => {
+  const code = typeof req.query["code"] === "string" ? req.query["code"] : "";
+  const errParam = typeof req.query["error"] === "string" ? req.query["error"] : "";
+  if (errParam) {
+    return res.status(400).send(`<html><body style="font-family:sans-serif;padding:32px"><h2>Sign-in cancelled</h2><p>${errParam}</p><p>Close this tab and try again.</p></body></html>`);
+  }
+  if (!code) return res.status(400).send("Missing code");
+  try {
+    const stored = await exchangeCodeForToken(code);
+    return res.send(`<html><body style="font-family:sans-serif;padding:32px;text-align:center">
+      <h2>Gmail connected ✓</h2>
+      <p>Signed in as <b>${stored.email ?? "your account"}</b>.</p>
+      <p>You can close this tab and return to the Satark AI app.</p>
+      <script>setTimeout(()=>{try{window.close()}catch(e){}}, 1500)</script>
+    </body></html>`);
+  } catch (err) {
+    req.log.error({ err }, "OAuth callback failed");
+    const message = err instanceof Error ? err.message : "OAuth failed";
+    return res.status(500).send(`<html><body style="font-family:sans-serif;padding:32px"><h2>Sign-in failed</h2><pre style="white-space:pre-wrap">${message}</pre></body></html>`);
+  }
+});
+
+app.post("/api/google/disconnect", async (_req: Request, res: Response) => {
+  await clearStored();
+  return res.json({ ok: true });
+});
 
 app.get("/api/email/sync", async (req: Request, res: Response) => {
   try {

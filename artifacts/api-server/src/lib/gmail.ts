@@ -1,4 +1,4 @@
-import { ReplitConnectors } from "@replit/connectors-sdk";
+import { getValidAccessToken } from "./googleOauth";
 
 export type GmailMessage = {
   id: string;
@@ -9,8 +9,6 @@ export type GmailMessage = {
   body: string;
   date: number;
 };
-
-const connectors = new ReplitConnectors();
 
 function decodeBase64Url(input: string): string {
   try {
@@ -65,16 +63,20 @@ function findHeader(headers: GmailHeader[] | undefined, name: string): string {
   return h?.value ?? "";
 }
 
+async function gmailFetch(url: string, token: string): Promise<Response> {
+  return fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+}
+
 export async function listRecentGmail(opts: { sinceMs?: number; max?: number } = {}): Promise<GmailMessage[]> {
   const max = opts.max ?? 15;
   const sinceMs = opts.sinceMs ?? Date.now() - 24 * 60 * 60 * 1000;
   const after = Math.floor(sinceMs / 1000);
   const q = encodeURIComponent(`in:inbox after:${after}`);
 
-  const listResp = await connectors.proxy(
-    "google-mail",
-    `/gmail/v1/users/me/messages?maxResults=${max}&q=${q}`,
-    { method: "GET" },
+  const token = await getValidAccessToken();
+  const listResp = await gmailFetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${max}&q=${q}`,
+    token,
   );
   if (!listResp.ok) {
     const text = await listResp.text();
@@ -89,10 +91,9 @@ export async function listRecentGmail(opts: { sinceMs?: number; max?: number } =
   const messages: GmailMessage[] = [];
   for (const id of ids) {
     try {
-      const resp = await connectors.proxy(
-        "google-mail",
-        `/gmail/v1/users/me/messages/${id}?format=full`,
-        { method: "GET" },
+      const resp = await gmailFetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`,
+        token,
       );
       if (!resp.ok) continue;
       const m = (await resp.json()) as GmailFullMessage;

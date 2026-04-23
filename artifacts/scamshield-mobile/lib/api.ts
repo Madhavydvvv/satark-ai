@@ -50,8 +50,27 @@ export type ForwardedItem = {
 export async function syncGmail(): Promise<{ messages: GmailScanItem[]; note?: string }> {
   const resp = await fetch(`${API_BASE}/email/sync`);
   const data = await resp.json();
-  if (!resp.ok) throw new Error(data?.error ?? `Gmail sync failed (${resp.status})`);
+  if (!resp.ok) {
+    const err = new Error(data?.error ?? `Gmail sync failed (${resp.status})`) as Error & { status?: number };
+    err.status = resp.status;
+    throw err;
+  }
   return data;
+}
+
+export type GoogleStatus = { connected: boolean; configured: boolean; email?: string; redirectUri?: string };
+
+export async function getGoogleStatus(): Promise<GoogleStatus> {
+  const resp = await fetch(`${API_BASE}/google/status`);
+  return (await resp.json()) as GoogleStatus;
+}
+
+export function getGoogleAuthUrl(): string {
+  return `${API_BASE}/google/auth`;
+}
+
+export async function disconnectGoogle(): Promise<void> {
+  await fetch(`${API_BASE}/google/disconnect`, { method: "POST" });
 }
 
 const FORWARD_SECRET = process.env.EXPO_PUBLIC_INBOUND_WEBHOOK_SECRET ?? "";
