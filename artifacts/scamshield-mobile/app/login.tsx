@@ -81,10 +81,12 @@ export default function LoginScreen() {
         <View style={styles.container}>
           <View style={styles.header}>
             <Image
-              source={require("@/assets/images/logo-mark-transparent.png")}
+              source={require("@/assets/images/logo-mark-v2.png")}
               style={styles.logo}
               resizeMode="contain"
             />
+
+            <Text style={styles.tagline}>SCAN · DETECT · PROTECT</Text>
 
             <Text style={styles.title}>
               {step === "phone" ? "Welcome Back" : "Verify Number"}
@@ -203,7 +205,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   header: { alignItems: "center", marginTop: spacing.lg, marginBottom: spacing.xl },
-  logo: { width: 88, height: 88, marginBottom: spacing.lg },
+  logo: { width: 88, height: 88, marginBottom: spacing.md },
+  tagline: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    letterSpacing: 2.4,
+    color: PRIMARY,
+    marginBottom: spacing.sm,
+    textTransform: "uppercase",
+  },
   title: {
     fontFamily: "Inter_700Bold",
     fontSize: 30,

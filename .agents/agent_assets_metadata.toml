@@ -6,6 +6,18 @@ uri = "file://artifacts/scamshield-mobile/assets/images/icon.png"
 type = "image"
 title = "scamshield app icon"
 
+[[generated]]
+id = "DEVxWdB33pimQZCDpz7AI"
+uri = "file://artifacts/scamshield-mobile/assets/images/logo-mark-v2.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "nlA0CB-XGBdRHmlNYinKF"
+uri = "file://artifacts/scamshield-mobile/assets/images/icon-v2.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "MX1I0vLHu0do-dMxSjtvK"
 uri = "file://artifacts/scamshield-mobile/assets/images/logo-full.png"

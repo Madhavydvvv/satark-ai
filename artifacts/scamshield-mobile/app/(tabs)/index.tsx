@@ -57,14 +57,14 @@ export default function ScanScreen() {
       >
         <View style={styles.headerRow}>
           <Image
-            source={require("@/assets/images/logo-mark-transparent.png")}
+            source={require("@/assets/images/logo-mark-v2.png")}
             style={styles.brandMark}
             resizeMode="contain"
           />
           <View style={{ flex: 1 }}>
             <Text style={[type.largeTitle, { color: colors.foreground }]}>Satark AI</Text>
             <Text style={[styles.kicker, { color: colors.mutedForeground }]}>
-              {liveMode ? "Live · SMS & call inbox" : "Demo · Sample data"}
+              Scan · Detect · Protect
             </Text>
           </View>
           <Pressable
