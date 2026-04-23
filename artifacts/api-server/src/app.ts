@@ -34,12 +34,27 @@ const openai = new OpenAI({
   baseURL: process.env["AI_INTEGRATIONS_OPENAI_BASE_URL"],
 });
 
-const SYSTEM_PROMPT = `You are ScamShield AI, an expert scam detector.
-For any input (message, link, email), reply with strict JSON:
+const BASE_PROMPT = `You are ScamShield AI, an expert scam detector.
+Reply with strict JSON only:
 { "status": "SAFE" | "SUSPICIOUS" | "SCAM",
   "confidence": <integer 0-100>,
   "reasons": [<2-4 short bullet strings>] }
-Keep reasons short and clear. Flag urgency, suspicious links, OTP/credential requests, and financial threats.`;
+Keep reasons short and clear.`;
+
+const CATEGORY_PROMPTS: Record<string, string> = {
+  UPI: `Analyze the input as a UPI payment request (India). Red flags: unknown VPAs/UPI IDs, "collect request" or "request money" disguised as receiving, requests to scan a QR or enter UPI PIN to "receive" money (PIN is only for paying), urgency, refund/cashback bait, fake customer-care numbers, lookalike merchant names, and amount mismatches.`,
+  WHATSAPP: `Analyze the input as a WhatsApp message. Red flags: impersonation of family/boss ("new number, it's me…"), unknown international numbers (+44, +1, +234, etc.), job/task offers paying per click, investment/crypto tips, OTP forwarding requests, suspicious links, group adds with prize claims.`,
+  SMS: `Analyze the input as an SMS/text message. Red flags: smishing links, fake bank/courier/KYC alerts, OTP requests, shortened URLs, sender IDs that don't match the claimed brand, urgency and account-suspension threats.`,
+  EMAIL: `Analyze the input as an email. Red flags: spoofed sender domains, lookalike URLs, attachments urging action, urgent password/security alerts, requests for credentials or wire transfers, business email compromise (BEC) patterns, mismatched reply-to.`,
+  LINK: `Analyze the input as a URL. Red flags: punycode/lookalike domains, recently registered domains, URL shorteners, suspicious TLDs (.tk, .top, .zip), credential-harvesting paths, IP-address URLs, mismatched brand and domain, and known phishing patterns.`,
+  OTHER: `Analyze the input for general scam signals. Red flags: urgency, suspicious links, OTP/credential requests, and financial threats.`,
+};
+
+function buildPrompt(category: string): string {
+  const cat = (category || "OTHER").toUpperCase();
+  const tail = CATEGORY_PROMPTS[cat] ?? CATEGORY_PROMPTS["OTHER"];
+  return `${BASE_PROMPT}\n\n${tail}`;
+}
 
 type AnalyzeResult = {
   status: "SAFE" | "SUSPICIOUS" | "SCAM";
@@ -79,6 +94,8 @@ function normalize(raw: string): AnalyzeResult {
 
 app.post("/analyze", async (req: Request, res: Response) => {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+  const category =
+    typeof req.body?.category === "string" ? req.body.category : "OTHER";
   if (!text) {
     return res.status(400).json({ error: "Field 'text' is required." });
   }
@@ -92,7 +109,7 @@ app.post("/analyze", async (req: Request, res: Response) => {
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: buildPrompt(category) },
         { role: "user", content: text },
       ],
       response_format: { type: "json_object" },
