@@ -1,0 +1,26 @@
+For a 4.5-hour hackathon, the winning move is Problem 3: Trust, Scams, and Consumer Protection. Here’s why and what to build.
+Why Problem 3 wins:
+Scam detection is the perfect LLM-powered hackathon project. You get an instant, visceral demo (paste a scam SMS → get a clear verdict), every judge has personally received these messages, and UPI/job scams are dominating Indian news. Problem 1 is overcrowded with existing apps, and Problem 2 usually turns into “another AQI dashboard.” Problem 3 lets you build something judges haven’t seen before.
+What to build: “ScamShield” — a WhatsApp/SMS scam analyzer
+Core MVP (achievable in 4.5 hours):
+	•	Paste any message, link, or UPI ID → get a risk score (0-100) with a plain-English explanation
+	•	Detects: fake job offers, UPI fraud, OTP scams, fake delivery/KYC messages, lottery scams, investment fraud
+	•	Supports Hindi + English + Hinglish (huge differentiator — most tools only do English)
+	•	Shows why it’s suspicious (urgency language, fake domain, wrong sender patterns, etc.)
+	•	Highlights the specific red flags in the message
+Stack (fast to ship):
+	•	Frontend: Next.js + Tailwind (or just React + Vite)
+	•	Backend: One API route that calls Claude/GPT with a well-engineered prompt
+	•	Bonus: URL checker using a free API like Google Safe Browsing, and a small local database of known scam patterns
+What makes it win (the 10% that beats everyone else):
+	1.	Vernacular support — demo it detecting a Hindi scam SMS. Judges will remember this.
+	2.	Explain-ability — don’t just say “scam,” annotate the exact phrases that triggered the flag
+	3.	A “forward to us” number or email — pretend it’s a WhatsApp bot (even if it’s just a web demo, frame it this way)
+	4.	Real examples — collect 10 real scam SMS from your own phone and your team’s phones. Use them in the live demo. Authenticity crushes polished-but-fake demos.
+	5.	One killer stat on the landing page — “Indians lost ₹11,333 crore to cyber fraud in 2024” (real number, search it to verify)
+Scope discipline for 4.5 hours:
+	•	Hours 0-1: Prompt engineering + test with 20 real scam messages
+	•	Hours 1-3: Build the UI (single page, paste box, results card)
+	•	Hours 3-4: Add vernacular + URL checking
+	•	Hour 4-4.5: Polish, demo script, one-liner pitch
+Want me to draft the actual scam-detection prompt, or build out the landing page/UI code for you?

@@ -1,7 +1,5 @@
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import pinoHttp from "pino-http";
 import OpenAI from "openai";
 import router from "./routes";
@@ -92,7 +90,7 @@ function normalize(raw: string): AnalyzeResult {
   return { status, confidence, reasons };
 }
 
-app.post("/analyze", async (req: Request, res: Response) => {
+app.post("/api/analyze", async (req: Request, res: Response) => {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   const category =
     typeof req.body?.category === "string" ? req.body.category : "OTHER";
@@ -123,13 +121,6 @@ app.post("/analyze", async (req: Request, res: Response) => {
       .status(500)
       .json({ error: "Failed to analyze input. Please try again." });
   }
-});
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const publicDir = path.resolve(__dirname, "../public");
-app.use(express.static(publicDir));
-app.get("/", (_req, res) => {
-  res.sendFile(path.join(publicDir, "index.html"));
 });
 
 export default app;

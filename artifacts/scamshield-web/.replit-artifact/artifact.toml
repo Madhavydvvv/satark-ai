@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "ScamShield AI"
+version = "1.0.0"
+id = "artifacts/scamshield-web"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24576
+
+[services.development]
+run = "pnpm --filter @workspace/scamshield-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/scamshield-web", "run", "build" ]
+publicDir = "artifacts/scamshield-web/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24576"
+BASE_PATH = "/"
