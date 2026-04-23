@@ -1,9 +1,10 @@
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
-import OpenAI from "openai";
+import { GoogleGenAI } from "@google/genai";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { extractUrls, checkUrls, type UrlVerdict } from "./lib/safeBrowsing";
 
 const app: Express = express();
 
@@ -25,59 +26,100 @@ app.use(express.json({ limit: "1mb" }));
 
 app.use("/api", router);
 
-const openai = new OpenAI({
-  apiKey:
-    process.env["OPENAI_API_KEY"] ??
-    process.env["AI_INTEGRATIONS_OPENAI_API_KEY"],
-  baseURL: process.env["AI_INTEGRATIONS_OPENAI_BASE_URL"],
+const geminiBaseUrl = process.env["AI_INTEGRATIONS_GEMINI_BASE_URL"];
+const geminiApiKey = process.env["AI_INTEGRATIONS_GEMINI_API_KEY"];
+
+if (!geminiBaseUrl || !geminiApiKey) {
+  logger.warn("Gemini AI integration env vars are missing; /api/analyze will fail.");
+}
+
+const ai = new GoogleGenAI({
+  apiKey: geminiApiKey ?? "missing",
+  httpOptions: {
+    apiVersion: "",
+    baseUrl: geminiBaseUrl,
+  },
 });
 
-const BASE_PROMPT = `You are ScamShield AI, an expert scam detector.
-Reply with strict JSON only:
-{ "status": "SAFE" | "SUSPICIOUS" | "SCAM",
-  "confidence": <integer 0-100>,
-  "reasons": [<2-4 short bullet strings>] }
-Keep reasons short and clear.`;
-
-const CATEGORY_PROMPTS: Record<string, string> = {
-  UPI: `Analyze the input as a UPI payment request (India). Red flags: unknown VPAs/UPI IDs, "collect request" or "request money" disguised as receiving, requests to scan a QR or enter UPI PIN to "receive" money (PIN is only for paying), urgency, refund/cashback bait, fake customer-care numbers, lookalike merchant names, and amount mismatches.`,
-  WHATSAPP: `Analyze the input as a WhatsApp message. Red flags: impersonation of family/boss ("new number, it's me…"), unknown international numbers (+44, +1, +234, etc.), job/task offers paying per click, investment/crypto tips, OTP forwarding requests, suspicious links, group adds with prize claims.`,
-  SMS: `Analyze the input as an SMS/text message. Red flags: smishing links, fake bank/courier/KYC alerts, OTP requests, shortened URLs, sender IDs that don't match the claimed brand, urgency and account-suspension threats.`,
-  EMAIL: `Analyze the input as an email. Red flags: spoofed sender domains, lookalike URLs, attachments urging action, urgent password/security alerts, requests for credentials or wire transfers, business email compromise (BEC) patterns, mismatched reply-to.`,
-  LINK: `Analyze the input as a URL. Red flags: punycode/lookalike domains, recently registered domains, URL shorteners, suspicious TLDs (.tk, .top, .zip), credential-harvesting paths, IP-address URLs, mismatched brand and domain, and known phishing patterns.`,
-  OTHER: `Analyze the input for general scam signals. Red flags: urgency, suspicious links, OTP/credential requests, and financial threats.`,
+const CATEGORY_GUIDANCE: Record<string, string> = {
+  UPI: `UPI payments (India). Red flags: unknown VPAs, "collect request" / "request money" disguised as receiving, asking the user to enter UPI PIN to RECEIVE money (PIN is only for paying), urgency, refund/cashback bait, fake customer-care numbers, lookalike merchant names, amount mismatches.`,
+  WHATSAPP: `WhatsApp messages. Red flags: family/boss impersonation ("new number, it's me"), unknown international numbers (+44, +1, +234, +92...), part-time job / task / like-and-earn offers, investment/crypto tips with guaranteed returns, OTP forwarding requests, suspicious links, prize/lottery/KBC wins, group adds with claims.`,
+  SMS: `SMS / text messages. Red flags: smishing links, fake bank / courier / KYC / parcel-held alerts, OTP requests, shortened or lookalike URLs, sender IDs that don't match the claimed brand, urgency and account-suspension threats, PAN/Aadhaar update threats.`,
+  EMAIL: `Email. Red flags: spoofed sender domains, lookalike URLs, attachments urging action, urgent password / security alerts, requests for credentials or wire transfers, business email compromise (BEC), mismatched reply-to, refund/cashback bait.`,
+  LINK: `URL safety. Red flags: punycode/lookalike domains, recently registered domains, URL shorteners (bit.ly, t.me, tinyurl), suspicious TLDs (.tk, .top, .zip, .click, .shop), credential-harvesting paths, IP-address URLs, mismatched brand and domain.`,
+  OTHER: `General scam signals: urgency, suspicious links, OTP/credential requests, financial threats, fake job offers, lottery wins, fake delivery / KYC, investment fraud, impersonation.`,
+  AUTO: `Auto-detect the category from the input. Common Indian scam categories: UPI, WHATSAPP, SMS, EMAIL, LINK. Apply the relevant red flags.`,
 };
 
-function buildPrompt(category: string): string {
-  const cat = (category || "OTHER").toUpperCase();
-  const tail = CATEGORY_PROMPTS[cat] ?? CATEGORY_PROMPTS["OTHER"];
-  return `${BASE_PROMPT}\n\n${tail}`;
+function buildSystemPrompt(category: string): string {
+  const cat = (category || "AUTO").toUpperCase();
+  const tail = CATEGORY_GUIDANCE[cat] ?? CATEGORY_GUIDANCE["OTHER"];
+  return `You are ScamShield AI, an expert detector of Indian online scams (UPI fraud, fake jobs, OTP theft, fake KYC/courier, lottery, investment fraud, WhatsApp impersonation, phishing).
+
+The user will paste a message, link, UPI ID, or email. Analyze it and reply with STRICT JSON ONLY (no markdown, no commentary), matching this shape exactly:
+
+{
+  "status": "SAFE" | "SUSPICIOUS" | "SCAM",
+  "confidence": <integer 0-100>,
+  "language": "en" | "hi" | "hinglish",
+  "category": "UPI" | "WHATSAPP" | "SMS" | "EMAIL" | "LINK" | "OTHER",
+  "reasons": [<2-4 short bullet strings>],
+  "highlights": [<exact substrings copied verbatim from the user input that triggered each reason>]
+}
+
+Rules:
+- Detect the language of the input. If the input is in Hindi (Devanagari) reply with reasons in Hindi. If it is Hinglish (Hindi written in Latin letters) reply in Hinglish. Otherwise reply in English. Match the user's language exactly.
+- "highlights" MUST be substrings copied character-for-character from the user input. Do not paraphrase, do not translate, do not add quotes. Each highlight should be 2-12 words. Aim for one highlight per reason, in the same order.
+- "confidence" is your overall certainty that the verdict is correct, 0-100.
+- SAFE = clearly legitimate or neutral. SUSPICIOUS = some red flags but ambiguous. SCAM = clearly a scam.
+- Genuine bank/OTP messages that explicitly say "do not share OTP" are SAFE.
+- If the caller passed a specific category, prioritize that category's red flags but still auto-correct "category" in the output if it's clearly something else.
+
+Category focus:
+${tail}`;
 }
 
 type AnalyzeResult = {
   status: "SAFE" | "SUSPICIOUS" | "SCAM";
   confidence: number;
+  language: "en" | "hi" | "hinglish";
+  category: "UPI" | "WHATSAPP" | "SMS" | "EMAIL" | "LINK" | "OTHER";
   reasons: string[];
+  highlights: string[];
+  urls: UrlVerdict[];
 };
 
-function normalize(raw: string): AnalyzeResult {
+function normalize(raw: string, input: string): Omit<AnalyzeResult, "urls"> {
   let parsed: Record<string, unknown> = {};
   try {
-    parsed = JSON.parse(raw);
+    const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+    parsed = JSON.parse(cleaned);
   } catch {
     /* fall through */
   }
 
-  const allowed = ["SAFE", "SUSPICIOUS", "SCAM"] as const;
-  const upper = String(parsed["status"] ?? "").toUpperCase();
-  const status = (allowed as readonly string[]).includes(upper)
-    ? (upper as AnalyzeResult["status"])
+  const allowedStatus = ["SAFE", "SUSPICIOUS", "SCAM"] as const;
+  const upperStatus = String(parsed["status"] ?? "").toUpperCase();
+  const status = (allowedStatus as readonly string[]).includes(upperStatus)
+    ? (upperStatus as AnalyzeResult["status"])
     : "SUSPICIOUS";
 
   const rawConf = parsed["confidence"];
   let confidence = typeof rawConf === "number" ? Math.round(rawConf) : 0;
   if (confidence < 0) confidence = 0;
   if (confidence > 100) confidence = 100;
+
+  const allowedLang = ["en", "hi", "hinglish"] as const;
+  const lowerLang = String(parsed["language"] ?? "").toLowerCase();
+  const language = (allowedLang as readonly string[]).includes(lowerLang)
+    ? (lowerLang as AnalyzeResult["language"])
+    : "en";
+
+  const allowedCat = ["UPI", "WHATSAPP", "SMS", "EMAIL", "LINK", "OTHER"] as const;
+  const upperCat = String(parsed["category"] ?? "").toUpperCase();
+  const category = (allowedCat as readonly string[]).includes(upperCat)
+    ? (upperCat as AnalyzeResult["category"])
+    : "OTHER";
 
   const rawReasons = parsed["reasons"];
   const reasons = Array.isArray(rawReasons)
@@ -87,13 +129,21 @@ function normalize(raw: string): AnalyzeResult {
         .slice(0, 4)
     : [];
 
-  return { status, confidence, reasons };
+  const rawHighlights = parsed["highlights"];
+  const highlights = Array.isArray(rawHighlights)
+    ? rawHighlights
+        .map((h) => (typeof h === "string" ? h.trim() : ""))
+        .filter((h) => h.length > 0 && input.includes(h))
+        .slice(0, 6)
+    : [];
+
+  return { status, confidence, language, category, reasons, highlights };
 }
 
 app.post("/api/analyze", async (req: Request, res: Response) => {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   const category =
-    typeof req.body?.category === "string" ? req.body.category : "OTHER";
+    typeof req.body?.category === "string" ? req.body.category : "AUTO";
   if (!text) {
     return res.status(400).json({ error: "Field 'text' is required." });
   }
@@ -104,17 +154,28 @@ app.post("/api/analyze", async (req: Request, res: Response) => {
   }
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        { role: "system", content: buildPrompt(category) },
-        { role: "user", content: text },
-      ],
-      response_format: { type: "json_object" },
-    });
+    const urls = extractUrls(text);
+    const [completion, urlVerdicts] = await Promise.all([
+      ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `Analyze this input:\n\n${text}` }],
+          },
+        ],
+        config: {
+          systemInstruction: buildSystemPrompt(category),
+          responseMimeType: "application/json",
+          maxOutputTokens: 8192,
+        },
+      }),
+      checkUrls(urls),
+    ]);
 
-    const raw = completion.choices[0]?.message?.content ?? "{}";
-    return res.json(normalize(raw));
+    const raw = completion.text ?? "{}";
+    const result = normalize(raw, text);
+    return res.json({ ...result, urls: urlVerdicts });
   } catch (err) {
     req.log.error({ err }, "analyze failed");
     return res

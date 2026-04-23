@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "F9LHWsr6RY5wwS9cuggh4"
+uri = "file://artifacts/scamshield-mobile/assets/images/icon.png"
+type = "image"
+title = "scamshield app icon"
