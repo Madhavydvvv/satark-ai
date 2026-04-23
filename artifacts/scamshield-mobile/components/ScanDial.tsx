@@ -109,7 +109,7 @@ export function ScanDial({ progress, scanning, threats, onPress }: Props) {
         </View>
       </View>
 
-      <Text style={[styles.label, { color: colors.mutedForeground }]}>
+      <Text style={[styles.label, { color: colors.foreground }]}>
         {scanning ? "Scanning" : "Tap to scan"}
       </Text>
     </View>
@@ -131,5 +131,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
-  label: { fontFamily: "Inter_500Medium", fontSize: 13, letterSpacing: 0.2, marginTop: 14 },
+  label: { fontFamily: "Inter_700Bold", fontSize: 16, letterSpacing: -0.2, marginTop: 16 },
 });
