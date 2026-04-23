@@ -89,11 +89,11 @@ export default function LoginScreen() {
             <Text style={styles.tagline}>SCAN · DETECT · PROTECT</Text>
 
             <Text style={styles.title}>
-              {step === "phone" ? "Welcome Back" : "Verify Number"}
+              {step === "phone" ? "Get Started" : "Verify Number"}
             </Text>
             <Text style={styles.subtitle}>
               {step === "phone"
-                ? "Sign in to protect your device"
+                ? "Enter your number to start protecting your device from scams"
                 : `Enter the code we sent to ${normalizedPhone}`}
             </Text>
           </View>
