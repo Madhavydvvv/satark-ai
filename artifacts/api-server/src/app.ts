@@ -5,6 +5,7 @@ import { GoogleGenAI } from "@google/genai";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { extractUrls, checkUrls, type UrlVerdict } from "./lib/safeBrowsing";
+import { listRecentGmail } from "./lib/gmail";
 
 const app: Express = express();
 
@@ -22,7 +23,8 @@ app.use(
   }),
 );
 app.use(cors());
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "5mb" }));
+app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 
 app.use("/api", router);
 
@@ -182,6 +184,128 @@ app.post("/api/analyze", async (req: Request, res: Response) => {
       .status(500)
       .json({ error: "Failed to analyze input. Please try again." });
   }
+});
+
+async function analyzeText(text: string, category: string) {
+  const urls = extractUrls(text);
+  const [completion, urlVerdicts] = await Promise.all([
+    ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [{ role: "user", parts: [{ text: `Analyze this input:\n\n${text}` }] }],
+      config: {
+        systemInstruction: buildSystemPrompt(category),
+        responseMimeType: "application/json",
+        maxOutputTokens: 8192,
+      },
+    }),
+    checkUrls(urls),
+  ]);
+  const raw = completion.text ?? "{}";
+  return { ...normalize(raw, text), urls: urlVerdicts };
+}
+
+app.get("/api/email/sync", async (req: Request, res: Response) => {
+  try {
+    const messages = await listRecentGmail({ max: 12 });
+    if (messages.length === 0) {
+      return res.json({ messages: [], note: "No new emails in your inbox in the last 24h." });
+    }
+    const results = await Promise.all(
+      messages.map(async (m) => {
+        const composed = `From: ${m.from}\nSubject: ${m.subject}\n\n${m.body || m.snippet}`.trim();
+        try {
+          const analysis = await analyzeText(composed.slice(0, 5000), "EMAIL");
+          return {
+            id: m.id,
+            from: m.from,
+            subject: m.subject,
+            snippet: m.snippet,
+            date: m.date,
+            ...analysis,
+          };
+        } catch (err) {
+          req.log.warn({ err, id: m.id }, "email scan failed");
+          return null;
+        }
+      }),
+    );
+    return res.json({ messages: results.filter(Boolean) });
+  } catch (err) {
+    req.log.error({ err }, "gmail sync failed");
+    const message = err instanceof Error ? err.message : "Gmail sync failed";
+    const status = (err as { status?: number } | null)?.status;
+    const httpStatus = status === 401 || status === 403 ? status : 502;
+    return res.status(httpStatus).json({ error: message });
+  }
+});
+
+const INBOUND_SECRET = process.env["INBOUND_WEBHOOK_SECRET"] ?? "";
+
+function checkWebhookAuth(req: Request): boolean {
+  if (!INBOUND_SECRET) return false;
+  const header = req.header("x-satark-secret") ?? "";
+  const query = typeof req.query.secret === "string" ? req.query.secret : "";
+  return header === INBOUND_SECRET || query === INBOUND_SECRET;
+}
+
+type ForwardedItem = {
+  id: string;
+  from: string;
+  subject: string;
+  receivedAt: number;
+  status: "SAFE" | "SUSPICIOUS" | "SCAM";
+  confidence: number;
+  reasons: string[];
+  highlights: string[];
+  urls: UrlVerdict[];
+  preview: string;
+};
+
+const forwardedInbox: ForwardedItem[] = [];
+const FORWARDED_MAX = 100;
+
+app.post("/api/email/inbound", async (req: Request, res: Response) => {
+  if (!checkWebhookAuth(req)) {
+    return res.status(401).json({ error: "Unauthorized. Configure INBOUND_WEBHOOK_SECRET and pass it via x-satark-secret header or ?secret= query." });
+  }
+  try {
+    const body = req.body ?? {};
+    const from = String(body.sender ?? body.from ?? body.From ?? "unknown@unknown");
+    const subject = String(body.subject ?? body.Subject ?? "(no subject)");
+    const textBody = String(
+      body["body-plain"] ?? body.text ?? body.body ?? body.bodyPlain ?? body["stripped-text"] ?? "",
+    );
+    const composed = `From: ${from}\nSubject: ${subject}\n\n${textBody}`.slice(0, 5000).trim();
+    if (composed.length < 12) {
+      return res.status(400).json({ error: "Empty email payload." });
+    }
+    const analysis = await analyzeText(composed, "EMAIL");
+    const item: ForwardedItem = {
+      id: `fwd-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      from,
+      subject,
+      receivedAt: Date.now(),
+      status: analysis.status,
+      confidence: analysis.confidence,
+      reasons: analysis.reasons,
+      highlights: analysis.highlights,
+      urls: analysis.urls,
+      preview: textBody.slice(0, 240),
+    };
+    forwardedInbox.unshift(item);
+    if (forwardedInbox.length > FORWARDED_MAX) forwardedInbox.length = FORWARDED_MAX;
+    return res.json({ ok: true, status: item.status });
+  } catch (err) {
+    req.log.error({ err }, "email inbound failed");
+    return res.status(500).json({ error: "Failed to process inbound email." });
+  }
+});
+
+app.get("/api/email/forwarded", (req: Request, res: Response) => {
+  if (!checkWebhookAuth(req)) {
+    return res.status(401).json({ error: "Unauthorized. Pass x-satark-secret header or ?secret= query." });
+  }
+  return res.json({ messages: forwardedInbox });
 });
 
 export default app;

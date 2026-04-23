@@ -152,6 +152,30 @@ export default function EmailScreen() {
           ))}
         </View>
 
+        <Text style={[styles.label, { color: colors.mutedForeground, marginTop: 6 }]}>OR LET US SCAN AUTOMATICALLY</Text>
+        <Pressable
+          onPress={() => router.push("/email-sync")}
+          style={({ pressed }) => [styles.sampleBtn, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+        >
+          <Feather name="inbox" size={14} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Scan today's Gmail inbox</Text>
+            <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 11, marginTop: 2 }}>Reads the connected Gmail account, last 24h</Text>
+          </View>
+          <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+        </Pressable>
+        <Pressable
+          onPress={() => router.push("/email-inbox")}
+          style={({ pressed }) => [styles.sampleBtn, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+        >
+          <Feather name="corner-down-right" size={14} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Forwarded inbox</Text>
+            <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 11, marginTop: 2 }}>Auto-forward suspicious mail to a Satark address</Text>
+          </View>
+          <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+        </Pressable>
+
         <Text style={[styles.helper, { color: colors.mutedForeground }]}>
           Tip: in Gmail or Outlook, tap the email's three-dot menu → Share → copy text, then paste it here.
         </Text>

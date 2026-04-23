@@ -28,6 +28,6 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 
 ## Satark AI (formerly ScamShield AI)
 Multi-artifact scam detection product for India:
-- **artifacts/api-server** — Express + Gemini + Google Safe Browsing. Endpoint `/api/analyze` with category-aware prompts (UPI/SMS/WhatsApp/Email/Link/Other).
+- **artifacts/api-server** — Express + Gemini + Google Safe Browsing. Endpoints: `/api/analyze` (category-aware UPI/SMS/WhatsApp/Email/Link/Other), `/api/email/sync` (Gmail OAuth scan via Replit connector — currently 403 because the Replit Gmail connector only grants `gmail.send` + addons scopes, not `gmail.readonly`), `/api/email/inbound` (Mailgun/SendGrid-style webhook, requires `INBOUND_WEBHOOK_SECRET` via `x-satark-secret` header), `/api/email/forwarded` (lists in-memory forwarded inbox, same auth).
 - **artifacts/scamshield-web** — React/Vite paste-and-scan UI at `/`.
 - **artifacts/scamshield-mobile** — Expo app with real Android SMS + Call log integration (`react-native-get-sms-android`, `react-native-call-log`). On Android: requests READ_SMS + READ_CALL_LOG via Settings, loads inbox via `lib/deviceLogs.ts`, switches `ScansContext` to live items. Falls back to demo data on iOS/web/Expo Go. Requires EAS dev client / APK build to actually load native modules. Package id `ai.satark.app`, scheme `satark-ai`. New arch disabled for native module compat.

@@ -22,6 +22,7 @@ type ScansContextValue = {
   scanning: boolean;
   scanItem: (id: string, text: string, category?: string) => Promise<void>;
   scanMany: (items: { id: string; text: string; category?: string }[]) => Promise<void>;
+  seedScan: (id: string, result: AnalyzeResult) => void;
 };
 
 const ScansContext = createContext<ScansContextValue | null>(null);
@@ -71,6 +72,10 @@ export function ScansProvider({ children }: { children: React.ReactNode }) {
     },
     [refreshItems],
   );
+
+  const seedScan = useCallback((id: string, result: AnalyzeResult) => {
+    setScans((s) => ({ ...s, [id]: { loading: false, result, scannedAt: Date.now() } }));
+  }, []);
 
   const scanItem = useCallback(async (id: string, text: string, category = "AUTO") => {
     setScans((s) => ({ ...s, [id]: { loading: true } }));
@@ -123,9 +128,10 @@ export function ScansProvider({ children }: { children: React.ReactNode }) {
       lastScanAt,
       scanning,
       scanItem,
+      seedScan,
       scanMany,
     }),
-    [items, liveMode, permissions, refreshItems, setPermissions, scans, lastScanAt, scanning, scanItem, scanMany],
+    [items, liveMode, permissions, refreshItems, setPermissions, scans, lastScanAt, scanning, scanItem, scanMany, seedScan],
   );
 
   return <ScansContext.Provider value={value}>{children}</ScansContext.Provider>;

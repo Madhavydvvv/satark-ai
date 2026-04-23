@@ -39,6 +39,14 @@ function RootLayoutNav() {
         name="email"
         options={{ title: "Email scam check", presentation: "card" }}
       />
+      <Stack.Screen
+        name="email-sync"
+        options={{ title: "Gmail inbox scan", presentation: "card" }}
+      />
+      <Stack.Screen
+        name="email-inbox"
+        options={{ title: "Forwarded inbox", presentation: "card" }}
+      />
     </Stack>
   );
 }
