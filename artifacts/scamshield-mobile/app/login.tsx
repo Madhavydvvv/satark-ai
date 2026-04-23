@@ -1,6 +1,5 @@
-import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
@@ -59,11 +58,12 @@ export default function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
-        <View style={[styles.container, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + spacing.xl }]}>
-          <View style={[styles.logo, { backgroundColor: colors.card }]}>
-            <Feather name="shield" size={36} color={colors.foreground} />
-          </View>
-          <Text style={[type.largeTitle, { color: colors.foreground, textAlign: "center", marginTop: spacing.lg }]}>Satark AI</Text>
+        <View style={[styles.container, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + spacing.xl }]}>
+          <Image
+            source={require("@/assets/images/logo-full.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
           <Text style={[styles.tag, { color: colors.mutedForeground }]}>
             Detect Indian scams across SMS, calls, UPI & email
           </Text>
@@ -145,8 +145,8 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: spacing.xl },
-  logo: { width: 72, height: 72, borderRadius: 22, alignItems: "center", justifyContent: "center", alignSelf: "center" },
-  tag: { fontFamily: "Inter_500Medium", fontSize: 14, textAlign: "center", marginTop: 6, marginBottom: spacing.xl, paddingHorizontal: 24 },
+  logo: { width: "100%", height: 200, alignSelf: "center", borderRadius: 18 },
+  tag: { fontFamily: "Inter_500Medium", fontSize: 14, textAlign: "center", marginTop: spacing.md, marginBottom: spacing.xl, paddingHorizontal: 24 },
   card: { borderRadius: 18, padding: spacing.lg, marginTop: spacing.lg },
   label: { fontFamily: "Inter_600SemiBold", fontSize: 12, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: spacing.sm },
   sentTo: { fontFamily: "Inter_700Bold", fontSize: 18, marginBottom: spacing.md, letterSpacing: -0.3 },

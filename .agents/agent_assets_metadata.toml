@@ -1,8 +1,19 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "F9LHWsr6RY5wwS9cuggh4"
 uri = "file://artifacts/scamshield-mobile/assets/images/icon.png"
 type = "image"
 title = "scamshield app icon"
+
+[[outputs]]
+id = "MX1I0vLHu0do-dMxSjtvK"
+uri = "file://artifacts/scamshield-mobile/assets/images/logo-full.png"
+type = "image"
+title = "Logo crop preview"
+
+[[outputs]]
+id = "ZWCR3rsbtQ11DFAp3VDiL"
+uri = "file://artifacts/scamshield-mobile/assets/images/logo-mark.png"
+type = "image"
+title = "Logo mark only"

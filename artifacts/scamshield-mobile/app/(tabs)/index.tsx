@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
@@ -56,6 +56,11 @@ export default function ScanScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerRow}>
+          <Image
+            source={require("@/assets/images/logo-mark-transparent.png")}
+            style={styles.brandMark}
+            resizeMode="contain"
+          />
           <View style={{ flex: 1 }}>
             <Text style={[type.largeTitle, { color: colors.foreground }]}>Satark AI</Text>
             <Text style={[styles.kicker, { color: colors.mutedForeground }]}>
@@ -246,7 +251,8 @@ function QuickAction({
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  brandMark: { width: 40, height: 40 },
   kicker: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 2 },
   iconBtn: {
     width: 40, height: 40, borderRadius: 20,
