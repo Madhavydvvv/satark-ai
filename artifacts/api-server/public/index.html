@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ScamShield AI</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="hero">
+        <h1>🛡️ ScamShield AI</h1>
+        <p class="subtitle">
+          Paste a message, link, or email. We'll tell you if it smells like a
+          scam — and why.
+        </p>
+      </header>
+
+      <section class="card panel">
+        <textarea
+          id="input"
+          placeholder="Paste a suspicious message, URL, or email here..."
+          rows="6"
+        ></textarea>
+        <div class="actions">
+          <button id="analyzeBtn" class="primary">Analyze</button>
+          <button id="sampleBtn" class="ghost">Try Sample</button>
+        </div>
+      </section>
+
+      <section id="result" class="result hidden" aria-live="polite"></section>
+
+      <footer class="foot">Powered by GPT-4o-mini</footer>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
