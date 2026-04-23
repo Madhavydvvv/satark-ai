@@ -7,9 +7,9 @@ const SAMPLE =
   "URGENT: Your bank account has been suspended due to suspicious activity. Verify your identity within 24 hours by clicking http://bit.ly/secure-verify-now and entering your OTP, or your account will be permanently closed.";
 
 const ICONS = {
-  Safe: "✅",
-  Suspicious: "⚠️",
-  Scam: "❌",
+  SAFE: "✅",
+  SUSPICIOUS: "⚠️",
+  SCAM: "❌",
 };
 
 function showLoading() {
@@ -27,20 +27,40 @@ function showError(msg) {
   result.className = "result suspicious";
   result.innerHTML = `
     <div class="status">⚠️ Error</div>
-    <p class="explanation">${msg}</p>
+    <p class="explanation"></p>
   `;
+  result.querySelector(".explanation").textContent = msg;
   result.classList.remove("hidden");
 }
 
-function showResult(status, explanation) {
+function showResult(status, confidence, reasons) {
   const cls = status.toLowerCase();
   const icon = ICONS[status] || "⚠️";
   result.className = `result ${cls}`;
   result.innerHTML = `
-    <div class="status">${icon} ${status}</div>
-    <p class="explanation"></p>
+    <div class="status-row">
+      <div class="status">${icon} <span class="status-text"></span></div>
+      <div class="confidence"><span class="conf-label">Confidence</span> <span class="conf-value"></span></div>
+    </div>
+    <div class="conf-bar"><div class="conf-fill"></div></div>
+    <div class="reasons-label">Reasons</div>
+    <ul class="reasons"></ul>
   `;
-  result.querySelector(".explanation").textContent = explanation;
+  result.querySelector(".status-text").textContent = status;
+  result.querySelector(".conf-value").textContent = `${confidence}%`;
+  result.querySelector(".conf-fill").style.width = `${confidence}%`;
+  const ul = result.querySelector(".reasons");
+  if (!reasons.length) {
+    const li = document.createElement("li");
+    li.textContent = "No specific reasons provided.";
+    ul.appendChild(li);
+  } else {
+    for (const r of reasons) {
+      const li = document.createElement("li");
+      li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
   result.classList.remove("hidden");
 }
 
@@ -65,7 +85,7 @@ async function analyze() {
     if (!res.ok) {
       throw new Error(data.error || "Request failed");
     }
-    showResult(data.status, data.explanation);
+    showResult(data.status, data.confidence ?? 0, data.reasons ?? []);
   } catch (err) {
     showError(err.message || "Something went wrong.");
   } finally {

@@ -42,7 +42,7 @@ const openai = new OpenAI({
 });
 
 const SYSTEM_PROMPT =
-  "You are a scam detection AI. Classify the input as Safe, Suspicious, or Scam. Then explain clearly in 2-3 lines why. Highlight red flags like urgency, links, OTP requests, or financial threats.";
+  "You are a scam detection AI. Classify the input as SAFE, SUSPICIOUS, or SCAM. Provide a confidence percentage (0-100) and 2-4 short bullet-point reasons. Keep reasons short and clear. Highlight red flags like urgency, suspicious links, OTP requests, or financial threats.";
 
 app.post("/analyze", async (req: Request, res: Response) => {
   try {
@@ -59,30 +59,42 @@ app.post("/analyze", async (req: Request, res: Response) => {
         { role: "system", content: SYSTEM_PROMPT },
         {
           role: "user",
-          content: `Analyze the following input and reply ONLY with strict JSON of the shape {"status":"Safe|Suspicious|Scam","explanation":"..."}. Input:\n\n${text}`,
+          content: `Analyze the following input and reply ONLY with strict JSON of the shape {"status":"SAFE|SUSPICIOUS|SCAM","confidence":<0-100 integer>,"reasons":["short reason 1","short reason 2","short reason 3"]}. Input:\n\n${text}`,
         },
       ],
       response_format: { type: "json_object" },
     });
 
     const raw = completion.choices[0]?.message?.content ?? "{}";
-    let parsed: { status?: string; explanation?: string } = {};
+    let parsed: {
+      status?: string;
+      confidence?: number;
+      reasons?: unknown;
+    } = {};
     try {
       parsed = JSON.parse(raw);
     } catch {
-      parsed = { status: "Suspicious", explanation: raw };
+      parsed = {};
     }
 
-    const allowed = ["Safe", "Suspicious", "Scam"];
-    const status = allowed.includes(parsed.status ?? "")
-      ? (parsed.status as string)
-      : "Suspicious";
-    const explanation =
-      typeof parsed.explanation === "string" && parsed.explanation.length
-        ? parsed.explanation
-        : "No explanation returned.";
+    const allowed = ["SAFE", "SUSPICIOUS", "SCAM"];
+    const upperStatus = (parsed.status ?? "").toString().toUpperCase();
+    const status = allowed.includes(upperStatus) ? upperStatus : "SUSPICIOUS";
 
-    return res.json({ status, explanation });
+    let confidence =
+      typeof parsed.confidence === "number"
+        ? Math.round(parsed.confidence)
+        : 0;
+    if (confidence < 0) confidence = 0;
+    if (confidence > 100) confidence = 100;
+
+    const reasons = Array.isArray(parsed.reasons)
+      ? parsed.reasons
+          .map((r) => (typeof r === "string" ? r.trim() : ""))
+          .filter((r) => r.length > 0)
+      : [];
+
+    return res.json({ status, confidence, reasons });
   } catch (err) {
     req.log.error({ err }, "analyze failed");
     return res
