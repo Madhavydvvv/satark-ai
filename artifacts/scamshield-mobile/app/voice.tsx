@@ -1,11 +1,29 @@
 import { Feather } from "@expo/vector-icons";
 import { AudioModule, RecordingPresets, useAudioRecorder, useAudioRecorderState } from "expo-audio";
-import * as FileSystem from "expo-file-system/legacy";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
 import { analyzeVoice, type VoiceAnalyzeResult } from "@/lib/api";
+
+async function uriToBase64(uri: string): Promise<string> {
+  if (Platform.OS === "web") {
+    const resp = await fetch(uri);
+    const blob = await resp.blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result ?? "");
+        const comma = result.indexOf(",");
+        resolve(comma >= 0 ? result.slice(comma + 1) : result);
+      };
+      reader.onerror = () => reject(reader.error ?? new Error("Read failed"));
+      reader.readAsDataURL(blob);
+    });
+  }
+  const FS = await import("expo-file-system/legacy");
+  return FS.readAsStringAsync(uri, { encoding: FS.EncodingType.Base64 });
+}
 
 export default function VoiceScreen() {
   const colors = useColors();
@@ -45,8 +63,8 @@ export default function VoiceScreen() {
       await recorder.stop();
       const uri = recorder.uri;
       if (!uri) throw new Error("No recording captured");
-      const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
-      const mime = Platform.OS === "ios" ? "audio/m4a" : "audio/m4a";
+      const base64 = await uriToBase64(uri);
+      const mime = Platform.OS === "web" ? "audio/webm" : "audio/m4a";
       const r = await analyzeVoice(base64, mime);
       setResult(r);
     } catch (e) {
