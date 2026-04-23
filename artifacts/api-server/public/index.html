@@ -3,73 +3,226 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ScamShield AI — Detect scams in seconds</title>
+    <title>ScamShield — Security Scan</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div class="bg-grid" aria-hidden="true"></div>
-    <div class="bg-glow" aria-hidden="true"></div>
+    <main class="page">
+      <article class="card">
+        <header class="card-head">
+          <div class="time">9:41</div>
+          <div class="bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </header>
 
-    <main class="shell">
-      <header class="brand">
-        <div class="logo">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path
-              d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3z"
-              fill="url(#g)"
-              stroke="rgba(255,255,255,.2)"
-              stroke-width="0.5"
-            />
+        <div class="title-row">
+          <h1>Security Scan</h1>
+          <button class="bell" aria-label="Alerts">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11a6 6 0 10-12 0v5l-2 2v1h16v-1l-2-2z"
+                fill="none"
+                stroke="#0f172a"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span id="alertDot" class="alert-dot hidden"></span>
+          </button>
+        </div>
+
+        <div class="dial-wrap">
+          <svg
+            class="dial"
+            viewBox="0 0 260 260"
+            width="260"
+            height="260"
+            aria-hidden="true"
+          >
             <defs>
-              <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0" stop-color="#7cf3c8" />
-                <stop offset="1" stop-color="#4f8cff" />
+              <linearGradient id="ring" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0%" stop-color="#3b82f6" />
+                <stop offset="100%" stop-color="#8b5cf6" />
               </linearGradient>
             </defs>
+            <g id="ticks"></g>
+            <circle
+              class="ring-bg"
+              cx="130"
+              cy="130"
+              r="92"
+              fill="none"
+              stroke="#eef2f9"
+              stroke-width="6"
+            />
+            <circle
+              id="ringFill"
+              cx="130"
+              cy="130"
+              r="92"
+              fill="none"
+              stroke="url(#ring)"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-dasharray="578"
+              stroke-dashoffset="578"
+              transform="rotate(-90 130 130)"
+            />
           </svg>
-          <span>ScamShield<span class="dot">.</span>AI</span>
-        </div>
-        <span class="pill">Powered by GPT-4o-mini</span>
-      </header>
 
-      <section class="hero">
-        <h1>
-          Spot scams <span class="grad">before</span> they cost you.
-        </h1>
-        <p>
-          Paste any message, link, or email. ScamShield AI tells you whether
-          it's safe, suspicious, or a scam — and exactly why.
-        </p>
-      </section>
-
-      <section class="composer">
-        <textarea
-          id="input"
-          rows="6"
-          placeholder="Paste a suspicious text, link, or email here..."
-          maxlength="5000"
-        ></textarea>
-        <div class="bar">
-          <div class="meta">
-            <span id="count">0</span> / 5000
-          </div>
-          <div class="buttons">
-            <button id="sampleBtn" class="ghost" type="button">Try Sample</button>
-            <button id="analyzeBtn" class="primary" type="button">
-              <span class="btn-label">Analyze</span>
-              <span class="btn-spinner" aria-hidden="true"></span>
-            </button>
+          <div class="dial-center">
+            <div id="scanIcon" class="scan-icon idle">
+              <svg viewBox="0 0 64 64" width="56" height="56">
+                <g
+                  fill="none"
+                  stroke="#3b82f6"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M8 20V12a4 4 0 014-4h8" />
+                  <path d="M44 8h8a4 4 0 014 4v8" />
+                  <path d="M56 44v8a4 4 0 01-4 4h-8" />
+                  <path d="M20 56h-8a4 4 0 01-4-4v-8" />
+                  <path d="M22 26v3M42 26v3" />
+                  <path d="M26 40c2 2 4 3 6 3s4-1 6-3" />
+                </g>
+              </svg>
+            </div>
+            <div id="dialLabel" class="dial-label">Tap to Scan</div>
           </div>
         </div>
-      </section>
 
-      <section id="result" class="result hidden" aria-live="polite"></section>
+        <div class="composer">
+          <textarea
+            id="input"
+            rows="3"
+            placeholder="Paste a message, link, or email to scan..."
+            maxlength="5000"
+          ></textarea>
+        </div>
 
-      <footer class="foot">
-        Built for hackathons. Not financial advice — always double-check before
-        clicking.
-      </footer>
+        <div class="actions">
+          <button id="sampleBtn" class="btn-secondary" type="button">
+            Try Sample
+          </button>
+          <button id="scanBtn" class="btn-primary" type="button">
+            <span class="btn-label">Scan Now</span>
+            <span class="btn-spin" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <section class="last-scan">
+          <div class="row between">
+            <div class="muted">Last Scan</div>
+            <div id="lastScanTime" class="muted small">—</div>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-num" id="statScanned">0</div>
+              <div class="stat-label">Items Scanned</div>
+            </div>
+            <div class="divider" aria-hidden="true"></div>
+            <div class="stat">
+              <div class="stat-num threat" id="statThreats">0</div>
+              <div class="stat-label">Threats Found</div>
+            </div>
+          </div>
+
+          <div id="banner" class="banner safe">
+            <span class="banner-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18">
+                <path
+                  d="M5 12l4 4L19 7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <span id="bannerText">All clear! No threats detected</span>
+          </div>
+        </section>
+
+        <section class="recent">
+          <div class="row between" style="margin-bottom: 12px">
+            <h2>Recent Scans</h2>
+            <button id="clearBtn" class="link" type="button">Clear</button>
+          </div>
+          <ul id="recentList" class="recent-list">
+            <li class="empty">No scans yet — paste something above to start.</li>
+          </ul>
+        </section>
+
+        <nav class="tabbar" aria-label="Sections">
+          <button class="tab" aria-label="Home" data-active="true">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                d="M3 11l9-7 9 7v9a2 2 0 01-2 2h-4v-6h-6v6H5a2 2 0 01-2-2v-9z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <button class="tab" aria-label="Alerts">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11a6 6 0 10-12 0v5l-2 2v1h16v-1l-2-2z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <button class="tab tab-fab" aria-label="Scan" id="fabScan">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <path
+                d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M8 12h8"
+                fill="none"
+                stroke="white"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <button class="tab" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <circle
+                cx="12"
+                cy="12"
+                r="3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+              <path
+                d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </nav>
+      </article>
     </main>
 
     <script src="script.js"></script>
