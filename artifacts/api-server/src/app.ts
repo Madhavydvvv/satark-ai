@@ -14,6 +14,18 @@ import {
   getStatus,
   isConfigured,
 } from "./lib/googleOauth";
+import {
+  checkVerification,
+  isTwilioConfigured,
+  startVerification,
+} from "./lib/twilioVerify";
+import {
+  createSession,
+  deleteSession,
+  findUserByToken,
+  setUserEmail,
+  upsertUserByPhone,
+} from "./lib/users";
 
 const app: Express = express();
 
@@ -356,6 +368,120 @@ app.get("/api/email/forwarded", (req: Request, res: Response) => {
     return res.status(401).json({ error: "Unauthorized. Pass x-satark-secret header or ?secret= query." });
   }
   return res.json({ messages: forwardedInbox });
+});
+
+// Simple in-memory rate limiter per phone for OTP endpoints
+type RateBucket = { count: number; resetAt: number };
+const otpStartBuckets = new Map<string, RateBucket>();
+const otpVerifyBuckets = new Map<string, RateBucket>();
+
+function rateLimit(map: Map<string, RateBucket>, key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const b = map.get(key);
+  if (!b || b.resetAt < now) {
+    map.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (b.count >= limit) return false;
+  b.count += 1;
+  return true;
+}
+
+function normalizePhone(raw: string): string | null {
+  const cleaned = raw.replace(/[^\d+]/g, "");
+  if (!cleaned) return null;
+  if (cleaned.startsWith("+")) {
+    return /^\+\d{8,15}$/.test(cleaned) ? cleaned : null;
+  }
+  // Default to India country code if 10 digits provided
+  if (/^\d{10}$/.test(cleaned)) return `+91${cleaned}`;
+  if (/^\d{11,15}$/.test(cleaned)) return `+${cleaned}`;
+  return null;
+}
+
+app.get("/api/auth/status", (_req: Request, res: Response) => {
+  return res.json({ twilioConfigured: isTwilioConfigured() });
+});
+
+app.post("/api/auth/otp/start", async (req: Request, res: Response) => {
+  const rawPhone = typeof req.body?.phone === "string" ? req.body.phone : "";
+  const phone = normalizePhone(rawPhone);
+  if (!phone) {
+    return res.status(400).json({ error: "Enter a valid phone number." });
+  }
+  if (!isTwilioConfigured()) {
+    return res.status(503).json({ error: "SMS provider not configured. Add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID." });
+  }
+  if (!rateLimit(otpStartBuckets, phone, 5, 60 * 60 * 1000)) {
+    return res.status(429).json({ error: "Too many OTP requests. Try again later." });
+  }
+  try {
+    const r = await startVerification(phone);
+    return res.json({ ok: true, phone, status: r.status });
+  } catch (err) {
+    req.log.error({ err, phone }, "twilio verification start failed");
+    const message = err instanceof Error ? err.message : "Failed to send OTP";
+    return res.status(502).json({ error: message });
+  }
+});
+
+app.post("/api/auth/otp/verify", async (req: Request, res: Response) => {
+  const rawPhone = typeof req.body?.phone === "string" ? req.body.phone : "";
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  const phone = normalizePhone(rawPhone);
+  if (!phone || !/^\d{4,8}$/.test(code)) {
+    return res.status(400).json({ error: "Phone and 6-digit code are required." });
+  }
+  if (!isTwilioConfigured()) {
+    return res.status(503).json({ error: "SMS provider not configured." });
+  }
+  if (!rateLimit(otpVerifyBuckets, phone, 10, 60 * 60 * 1000)) {
+    return res.status(429).json({ error: "Too many verification attempts. Try again later." });
+  }
+  try {
+    const result = await checkVerification(phone, code);
+    if (!result.approved) {
+      return res.status(401).json({ error: "Incorrect or expired code." });
+    }
+    const user = await upsertUserByPhone(phone);
+    const session = await createSession(user.id);
+    return res.json({ token: session.token, user: { id: user.id, phone: user.phone, email: user.email ?? null } });
+  } catch (err) {
+    req.log.error({ err, phone }, "twilio verification check failed");
+    const message = err instanceof Error ? err.message : "Verification failed";
+    return res.status(502).json({ error: message });
+  }
+});
+
+function getBearer(req: Request): string {
+  const h = req.header("authorization") ?? "";
+  return h.toLowerCase().startsWith("bearer ") ? h.slice(7).trim() : "";
+}
+
+app.get("/api/auth/me", async (req: Request, res: Response) => {
+  const token = getBearer(req);
+  const user = await findUserByToken(token);
+  if (!user) return res.status(401).json({ error: "Not authenticated" });
+  return res.json({ user: { id: user.id, phone: user.phone, email: user.email ?? null } });
+});
+
+app.post("/api/auth/logout", async (req: Request, res: Response) => {
+  const token = getBearer(req);
+  if (token) await deleteSession(token);
+  return res.json({ ok: true });
+});
+
+app.post("/api/auth/email", async (req: Request, res: Response) => {
+  const token = getBearer(req);
+  const user = await findUserByToken(token);
+  if (!user) return res.status(401).json({ error: "Not authenticated" });
+  const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: "Enter a valid email." });
+  }
+  const updated = await setUserEmail(user.id, email || null);
+  if (!updated) return res.status(500).json({ error: "Failed to update email" });
+  return res.json({ user: { id: updated.id, phone: updated.phone, email: updated.email ?? null } });
 });
 
 export default app;

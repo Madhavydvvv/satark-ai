@@ -84,6 +84,57 @@ export async function listForwarded(): Promise<{ messages: ForwardedItem[] }> {
   return data;
 }
 
+export type AuthUser = { id: string; phone: string; email: string | null };
+
+export async function loginStart(phone: string): Promise<{ phone: string }> {
+  const resp = await fetch(`${API_BASE}/auth/otp/start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data?.error ?? `Failed to send OTP (${resp.status})`);
+  return data;
+}
+
+export async function loginVerify(phone: string, code: string): Promise<{ token: string; user: AuthUser }> {
+  const resp = await fetch(`${API_BASE}/auth/otp/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone, code }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data?.error ?? `Verification failed (${resp.status})`);
+  return data;
+}
+
+export async function authMe(token: string): Promise<AuthUser> {
+  const resp = await fetch(`${API_BASE}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data?.error ?? `Auth check failed (${resp.status})`);
+  return data.user as AuthUser;
+}
+
+export async function logout(token: string): Promise<void> {
+  await fetch(`${API_BASE}/auth/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export async function setLinkedEmail(token: string, email: string | null): Promise<AuthUser> {
+  const resp = await fetch(`${API_BASE}/auth/email`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ email: email ?? "" }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data?.error ?? `Failed to update email (${resp.status})`);
+  return data.user as AuthUser;
+}
+
 export async function analyze(text: string, category = "AUTO"): Promise<AnalyzeResult> {
   const resp = await fetch(`${API_BASE}/analyze`, {
     method: "POST",

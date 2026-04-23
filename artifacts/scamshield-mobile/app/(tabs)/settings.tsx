@@ -1,9 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
+import { useAuth } from "@/contexts/AuthContext";
 import { useScans } from "@/contexts/ScansContext";
 import { useThemePref, type ThemePref } from "@/contexts/ThemeContext";
 import { useColors } from "@/hooks/useColors";
@@ -64,8 +65,35 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { permissions, setPermissions, liveMode } = useScans();
   const { pref: themePref, setPref: setThemePref } = useThemePref();
+  const { user, signOut, setEmail } = useAuth();
   const [requesting, setRequesting] = useState(false);
   const [bgOn, setBgOn] = useState(false);
+  const [emailDraft, setEmailDraft] = useState(user?.email ?? "");
+  const [savingEmail, setSavingEmail] = useState(false);
+
+  useEffect(() => {
+    setEmailDraft(user?.email ?? "");
+  }, [user?.email]);
+
+  const saveEmail = async () => {
+    const v = emailDraft.trim();
+    setSavingEmail(true);
+    try {
+      await setEmail(v.length === 0 ? null : v);
+      Alert.alert("Saved", v ? `Linked email: ${v}` : "Email removed.");
+    } catch (err) {
+      Alert.alert("Could not save", err instanceof Error ? err.message : "Try again.");
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
+  const confirmSignOut = () => {
+    Alert.alert("Sign out?", "You'll need to verify your number again to sign back in.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Sign out", style: "destructive", onPress: () => { void signOut(); } },
+    ]);
+  };
 
   const isAndroid = Platform.OS === "android";
 
@@ -171,7 +199,70 @@ export default function SettingsScreen() {
       >
         <Text style={[type.largeTitle, { color: colors.foreground }]}>Settings</Text>
 
-        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.lg }]}>Protection</Text>
+        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.lg }]}>Account</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, paddingVertical: 4 }]}>
+          <View style={[styles.acctRow, { borderBottomColor: colors.separator }]}>
+            <View style={[styles.rowIcon, { backgroundColor: colors.accent }]}>
+              <Feather name="phone" size={15} color={colors.foreground} />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={[styles.rowLabel, { color: colors.foreground }]}>Mobile</Text>
+              <Text style={[styles.rowDesc, { color: colors.mutedForeground }]}>{user?.phone ?? "—"}</Text>
+            </View>
+          </View>
+
+          <View style={styles.emailWrap}>
+            <View style={styles.acctRow}>
+              <View style={[styles.rowIcon, { backgroundColor: colors.accent }]}>
+                <Feather name="mail" size={15} color={colors.foreground} />
+              </View>
+              <View style={styles.rowText}>
+                <Text style={[styles.rowLabel, { color: colors.foreground }]}>Linked email</Text>
+                <Text style={[styles.rowDesc, { color: colors.mutedForeground }]}>
+                  Used to scan forwarded emails for scams
+                </Text>
+              </View>
+            </View>
+            <View style={[styles.emailInputRow, { borderColor: colors.separator }]}>
+              <TextInput
+                value={emailDraft}
+                onChangeText={setEmailDraft}
+                placeholder="you@example.com"
+                placeholderTextColor={colors.mutedForeground}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                style={[styles.emailInput, { color: colors.foreground }]}
+              />
+              <Pressable
+                onPress={saveEmail}
+                disabled={savingEmail || emailDraft.trim() === (user?.email ?? "")}
+                style={({ pressed }) => [
+                  styles.emailSave,
+                  {
+                    backgroundColor: colors.foreground,
+                    opacity: pressed || savingEmail || emailDraft.trim() === (user?.email ?? "") ? 0.55 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.emailSaveText, { color: colors.background }]}>Save</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
+        <Pressable
+          onPress={confirmSignOut}
+          style={({ pressed }) => [
+            styles.signOut,
+            { backgroundColor: pressed ? colors.muted : colors.card },
+          ]}
+        >
+          <Feather name="log-out" size={15} color={colors.scam} />
+          <Text style={[styles.signOutText, { color: colors.scam }]}>Sign out</Text>
+        </Pressable>
+
+        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>Protection</Text>
         <View style={[styles.card, { backgroundColor: colors.card }]}>
           {PERMS.map((p, i) => (
             <SettingRow key={p.label} row={p} last={i === PERMS.length - 1} />
@@ -244,6 +335,14 @@ const styles = StyleSheet.create({
   rowDesc: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 1 },
   note: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: spacing.md, paddingHorizontal: 4, lineHeight: 18 },
   aboutLine: { fontFamily: "Inter_400Regular", fontSize: 12, textAlign: "center", marginTop: spacing.xl },
+  acctRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 12 },
+  emailWrap: { paddingBottom: 12 },
+  emailInputRow: { flexDirection: "row", alignItems: "center", borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingLeft: 12, paddingRight: 4, paddingVertical: 4, marginTop: 4, marginLeft: 44 },
+  emailInput: { flex: 1, fontFamily: "Inter_500Medium", fontSize: 14, paddingVertical: 8 },
+  emailSave: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9 },
+  emailSaveText: { fontFamily: "Inter_700Bold", fontSize: 12, letterSpacing: -0.1 },
+  signOut: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: spacing.md, paddingVertical: 13, borderRadius: 14 },
+  signOutText: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
   themeRow: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4 },
   themeChip: {
     flex: 1,
