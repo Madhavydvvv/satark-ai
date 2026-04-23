@@ -46,3 +46,8 @@ externalPort = 3000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+TWILIO_VERIFY_SERVICE_SID = "VA87d7d4b825fa4510395b0cecc5425a61"
