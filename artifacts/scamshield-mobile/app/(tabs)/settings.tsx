@@ -62,7 +62,7 @@ const THEME_OPTIONS: { key: ThemePref; label: string; icon: React.ComponentProps
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { permissions, setPermissions, refreshItems, liveMode } = useScans();
+  const { permissions, setPermissions, liveMode } = useScans();
   const { pref: themePref, setPref: setThemePref } = useThemePref();
   const [requesting, setRequesting] = useState(false);
   const [bgOn, setBgOn] = useState(false);
@@ -178,17 +178,6 @@ export default function SettingsScreen() {
           ))}
         </View>
 
-        <Pressable
-          onPress={refreshItems}
-          style={({ pressed }) => [
-            styles.refreshBtn,
-            { backgroundColor: pressed ? colors.muted : colors.card },
-          ]}
-        >
-          <Feather name="refresh-cw" size={15} color={colors.foreground} />
-          <Text style={[styles.refreshText, { color: colors.foreground }]}>Re-scan inbox now</Text>
-        </Pressable>
-
         <Text style={[styles.note, { color: colors.mutedForeground }]}>
           {isAndroid
             ? liveMode
@@ -253,11 +242,6 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowLabel: { fontFamily: "Inter_600SemiBold", fontSize: 15, letterSpacing: -0.2 },
   rowDesc: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 1 },
-  refreshBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    marginTop: spacing.md, paddingVertical: 13, borderRadius: 14,
-  },
-  refreshText: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
   note: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: spacing.md, paddingHorizontal: 4, lineHeight: 18 },
   aboutLine: { fontFamily: "Inter_400Regular", fontSize: 12, textAlign: "center", marginTop: spacing.xl },
   themeRow: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4 },
