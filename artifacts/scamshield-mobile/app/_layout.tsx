@@ -35,6 +35,10 @@ function RootLayoutNav() {
         name="call-watch"
         options={{ title: "Call Watch", presentation: "card" }}
       />
+      <Stack.Screen
+        name="email"
+        options={{ title: "Email scam check", presentation: "card" }}
+      />
     </Stack>
   );
 }

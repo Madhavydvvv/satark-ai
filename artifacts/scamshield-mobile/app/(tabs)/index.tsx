@@ -82,19 +82,28 @@ export default function ScanScreen() {
           />
         </View>
 
-        <Pressable
-          onPress={() => router.push("/call-watch")}
-          style={({ pressed }) => [styles.quickFull, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
-        >
-          <View style={[styles.quickIcon, { backgroundColor: colors.primary + "15" }]}>
-            <Feather name="phone-incoming" size={18} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.quickTitle, { color: colors.foreground, marginTop: 0 }]}>Call Watch</Text>
-            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Verify your most recent incoming call</Text>
-          </View>
-          <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
-        </Pressable>
+        <View style={styles.quickRow}>
+          <Pressable
+            onPress={() => router.push("/call-watch")}
+            style={({ pressed }) => [styles.quickCard, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: colors.primary + "15" }]}>
+              <Feather name="phone-incoming" size={18} color={colors.primary} />
+            </View>
+            <Text style={[styles.quickTitle, { color: colors.foreground }]}>Call Watch</Text>
+            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Verify your last call</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/email")}
+            style={({ pressed }) => [styles.quickCard, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: colors.primary + "15" }]}>
+              <Feather name="mail" size={18} color={colors.primary} />
+            </View>
+            <Text style={[styles.quickTitle, { color: colors.foreground }]}>Email scam check</Text>
+            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Paste a suspicious email</Text>
+          </Pressable>
+        </View>
 
         <View style={[styles.statsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.statsRow}>
@@ -230,15 +239,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginVertical: 12,
   },
-  quickFull: {
+  quickRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
+    gap: 10,
     marginTop: 14,
     marginBottom: 4,
+  },
+  quickCard: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4,
   },
   quickIcon: {
     width: 36,
