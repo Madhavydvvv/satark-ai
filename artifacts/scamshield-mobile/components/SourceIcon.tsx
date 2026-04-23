@@ -1,5 +1,7 @@
 import { Feather } from "@expo/vector-icons";
-import { StyleSheet, View, useColorScheme } from "react-native";
+import { StyleSheet, View } from "react-native";
+
+import { useScheme } from "@/contexts/ThemeContext";
 
 type Source = "SMS" | "CALL" | "UPI" | "EMAIL";
 
@@ -25,7 +27,7 @@ const DARK: Record<Source, { bg: string; fg: string }> = {
 };
 
 export function SourceIcon({ source, size = 40 }: { source: Source; size?: number }) {
-  const scheme = useColorScheme();
+  const scheme = useScheme();
   const meta = (scheme === "dark" ? DARK : LIGHT)[source];
   return (
     <View

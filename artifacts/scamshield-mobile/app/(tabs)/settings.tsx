@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
 import { useScans } from "@/contexts/ScansContext";
+import { useThemePref, type ThemePref } from "@/contexts/ThemeContext";
 import { useColors } from "@/hooks/useColors";
 import { spacing, type } from "@/constants/theme";
 import {
@@ -52,10 +53,17 @@ function SettingRow({ row, last }: { row: Row; last: boolean }) {
   );
 }
 
+const THEME_OPTIONS: { key: ThemePref; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
+  { key: "system", label: "System", icon: "smartphone" },
+  { key: "light", label: "Light", icon: "sun" },
+  { key: "dark", label: "Dark", icon: "moon" },
+];
+
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { permissions, setPermissions, refreshItems, liveMode } = useScans();
+  const { pref: themePref, setPref: setThemePref } = useThemePref();
   const [requesting, setRequesting] = useState(false);
   const [bgOn, setBgOn] = useState(false);
 
@@ -163,7 +171,45 @@ export default function SettingsScreen() {
       >
         <Text style={[type.largeTitle, { color: colors.foreground }]}>Settings</Text>
 
-        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.lg }]}>Protection</Text>
+        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.lg }]}>Appearance</Text>
+        <View style={[styles.themeRow, { backgroundColor: colors.muted }]}>
+          {THEME_OPTIONS.map((opt) => {
+            const active = themePref === opt.key;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => setThemePref(opt.key)}
+                style={[
+                  styles.themeChip,
+                  active && { backgroundColor: colors.card },
+                  active && {
+                    shadowColor: "#000",
+                    shadowOpacity: 0.06,
+                    shadowRadius: 4,
+                    shadowOffset: { width: 0, height: 1 },
+                    elevation: 1,
+                  },
+                ]}
+              >
+                <Feather
+                  name={opt.icon}
+                  size={15}
+                  color={active ? colors.foreground : colors.mutedForeground}
+                />
+                <Text
+                  style={[
+                    styles.themeChipText,
+                    { color: active ? colors.foreground : colors.mutedForeground },
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={[styles.section, { color: colors.mutedForeground, marginTop: spacing.xl }]}>Protection</Text>
         <View style={[styles.card, { backgroundColor: colors.card }]}>
           {PERMS.map((p, i) => (
             <SettingRow key={p.label} row={p} last={i === PERMS.length - 1} />
@@ -222,4 +268,15 @@ const styles = StyleSheet.create({
   aboutTitle: { fontFamily: "Inter_700Bold", fontSize: 17, letterSpacing: -0.3 },
   aboutBody: { fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 4, lineHeight: 18 },
   aboutVersion: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 8 },
+  themeRow: { flexDirection: "row", borderRadius: 12, padding: 4, gap: 4 },
+  themeChip: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 9,
+  },
+  themeChipText: { fontFamily: "Inter_600SemiBold", fontSize: 13, letterSpacing: -0.1 },
 });

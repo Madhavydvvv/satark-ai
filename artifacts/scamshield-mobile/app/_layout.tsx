@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ScansProvider } from "@/contexts/ScansContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import { configureNotifications } from "@/lib/notifications";
 import "@/lib/backgroundScan";
 
@@ -69,9 +70,11 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView>
             <KeyboardProvider>
-              <ScansProvider>
-                <RootLayoutNav />
-              </ScansProvider>
+              <ThemeProvider>
+                <ScansProvider>
+                  <RootLayoutNav />
+                </ScansProvider>
+              </ThemeProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
