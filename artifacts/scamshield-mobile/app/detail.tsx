@@ -1,11 +1,14 @@
 import { Feather } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { StatusBadge } from "@/components/StatusBadge";
 import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
+import { openBlockSender, openReport, REPORT_TARGETS } from "@/lib/reportLinks";
+import { addBlocked, appendHistory, extractAmount, loadBlocked } from "@/lib/storage";
 
 function HighlightedText({ text, highlights, color, hiBg, hiFg }: {
   text: string;
@@ -72,6 +75,48 @@ export default function DetailScreen() {
   const result = scan?.result;
   const loading = scan?.loading;
   const errorMsg = scan?.error;
+  const [blocked, setBlocked] = useState<string[]>([]);
+
+  useEffect(() => {
+    loadBlocked().then(setBlocked);
+  }, []);
+
+  useEffect(() => {
+    if (result && params.sender) {
+      appendHistory({
+        id,
+        source: (params.category === "UPI" ? "UPI" : params.category === "OTHER" ? "CALL" : "SMS"),
+        sender: params.sender,
+        status: result.status,
+        category: result.category,
+        amount: extractAmount(text),
+        scannedAt: Date.now(),
+      });
+    }
+  }, [result, id, text, params.sender, params.category]);
+
+  const isBlocked = !!params.sender && blocked.includes(params.sender);
+  const isThreat = result && result.status !== "SAFE";
+
+  const handleBlock = async () => {
+    if (!params.sender) return;
+    const next = await addBlocked(params.sender);
+    setBlocked(next);
+    Alert.alert(
+      "Sender saved to block list",
+      "Satark AI will hide this sender from your alerts. To stop calls/SMS at the carrier level, open your phone's Block list or contact your operator.",
+      [
+        { text: "Open dialer", onPress: () => openBlockSender(params.sender ?? "") },
+        { text: "OK" },
+      ],
+    );
+  };
+
+  const handleCopy = async () => {
+    if (!params.sender) return;
+    await Clipboard.setStringAsync(params.sender);
+    Alert.alert("Copied", `${params.sender} copied to clipboard.`);
+  };
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, gap: 12 }}>
@@ -142,6 +187,58 @@ export default function DetailScreen() {
         </View>
       )}
 
+      {result && isThreat && (
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Take action</Text>
+          <View style={{ marginTop: 10, gap: 8 }}>
+            <Pressable
+              onPress={handleBlock}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                {
+                  backgroundColor: pressed ? colors.muted : isBlocked ? colors.muted : colors.scamBg,
+                  borderColor: colors.scam + "33",
+                },
+              ]}
+            >
+              <Feather name={isBlocked ? "check" : "slash"} size={16} color={colors.scam} />
+              <Text style={[styles.actionBtnText, { color: colors.scam }]}>
+                {isBlocked ? "Blocked in Satark AI" : `Block ${params.sender ?? "sender"}`}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={handleCopy}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Feather name="copy" size={16} color={colors.foreground} />
+              <Text style={[styles.actionBtnText, { color: colors.foreground }]}>
+                Copy sender
+              </Text>
+            </Pressable>
+            <Text style={[styles.label, { color: colors.mutedForeground, marginTop: 8 }]}>Report this scam</Text>
+            {REPORT_TARGETS.map((t) => (
+              <Pressable
+                key={t.id}
+                onPress={() => openReport(t.url)}
+                style={({ pressed }) => [
+                  styles.reportBtn,
+                  { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 13 }}>{t.label}</Text>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 11, marginTop: 2 }}>{t.desc}</Text>
+                </View>
+                <Feather name="external-link" size={14} color={colors.mutedForeground} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+
       {result && result.urls.length > 0 && (
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.label, { color: colors.mutedForeground }]}>Link safety</Text>
@@ -184,5 +281,25 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     alignSelf: "flex-start",
+  },
+  actionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  actionBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
+  reportBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
   },
 });

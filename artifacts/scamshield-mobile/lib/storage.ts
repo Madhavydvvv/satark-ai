@@ -1,0 +1,95 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const K_HISTORY = "satark.history.v1";
+const K_BLOCKED = "satark.blockedSenders.v1";
+const K_SEEN_SMS = "satark.seenSms.v1";
+const K_BG_ENABLED = "satark.bgEnabled.v1";
+
+export type HistoryEntry = {
+  id: string;
+  source: "SMS" | "CALL" | "UPI";
+  sender: string;
+  status: "SAFE" | "SUSPICIOUS" | "SCAM";
+  category: string;
+  amount?: number;
+  scannedAt: number;
+};
+
+export async function loadHistory(): Promise<HistoryEntry[]> {
+  try {
+    const raw = await AsyncStorage.getItem(K_HISTORY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function appendHistory(entry: HistoryEntry): Promise<HistoryEntry[]> {
+  const list = await loadHistory();
+  const next = [entry, ...list.filter((e) => e.id !== entry.id)].slice(0, 500);
+  await AsyncStorage.setItem(K_HISTORY, JSON.stringify(next));
+  return next;
+}
+
+export async function clearHistory(): Promise<void> {
+  await AsyncStorage.removeItem(K_HISTORY);
+}
+
+export async function loadBlocked(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(K_BLOCKED);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addBlocked(sender: string): Promise<string[]> {
+  const list = await loadBlocked();
+  if (list.includes(sender)) return list;
+  const next = [sender, ...list].slice(0, 200);
+  await AsyncStorage.setItem(K_BLOCKED, JSON.stringify(next));
+  return next;
+}
+
+export async function loadSeenSms(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(K_SEEN_SMS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveSeenSms(ids: string[]): Promise<void> {
+  await AsyncStorage.setItem(K_SEEN_SMS, JSON.stringify(ids.slice(0, 1000)));
+}
+
+export async function loadBgEnabled(): Promise<boolean> {
+  const raw = await AsyncStorage.getItem(K_BG_ENABLED);
+  return raw === "1";
+}
+
+export async function setBgEnabled(on: boolean): Promise<void> {
+  await AsyncStorage.setItem(K_BG_ENABLED, on ? "1" : "0");
+}
+
+export function extractAmount(text: string): number | undefined {
+  const m = text.match(
+    /(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k|thousand|lakh|lac|cr|crore)?/i,
+  );
+  if (!m) return undefined;
+  let n = Number(m[1].replace(/,/g, ""));
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  const unit = (m[2] ?? "").toLowerCase();
+  if (unit === "k" || unit === "thousand") n *= 1_000;
+  else if (unit === "lakh" || unit === "lac") n *= 1_00_000;
+  else if (unit === "cr" || unit === "crore") n *= 1_00_00_000;
+  return Math.round(n);
+}

@@ -140,6 +140,55 @@ function normalize(raw: string, input: string): Omit<AnalyzeResult, "urls"> {
   return { status, confidence, language, category, reasons, highlights };
 }
 
+app.post("/api/voice-analyze", async (req: Request, res: Response) => {
+  const audioBase64 = typeof req.body?.audioBase64 === "string" ? req.body.audioBase64 : "";
+  const mimeType = typeof req.body?.mimeType === "string" ? req.body.mimeType : "audio/m4a";
+  if (!audioBase64) {
+    return res.status(400).json({ error: "Field 'audioBase64' is required." });
+  }
+  if (audioBase64.length > 8_000_000) {
+    return res.status(400).json({ error: "Audio too large (max ~6MB)." });
+  }
+
+  try {
+    const completion = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { inlineData: { data: audioBase64, mimeType } },
+            {
+              text:
+                "First transcribe this Indian phone call audio (preserve Hindi/Hinglish/English). Then evaluate it for scam indicators (fake police, fake bank/RBI, fake KYC, OTP request, parcel/courier scam, lottery/KBC, investment, digital arrest, fraud impersonation). Reply with STRICT JSON ONLY:\n\n{\n  \"transcript\": \"<full transcript>\",\n  \"status\": \"SAFE\" | \"SUSPICIOUS\" | \"SCAM\",\n  \"confidence\": <0-100>,\n  \"language\": \"en\" | \"hi\" | \"hinglish\",\n  \"category\": \"OTHER\",\n  \"reasons\": [<2-4 short bullets>],\n  \"highlights\": [<exact transcript substrings, 2-12 words>]\n}",
+            },
+          ],
+        },
+      ],
+      config: {
+        responseMimeType: "application/json",
+        maxOutputTokens: 8192,
+      },
+    });
+
+    const raw = completion.text ?? "{}";
+    let parsed: Record<string, unknown> = {};
+    try {
+      const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+      parsed = JSON.parse(cleaned);
+    } catch {
+      /* fall through */
+    }
+
+    const transcript = typeof parsed["transcript"] === "string" ? parsed["transcript"] : "";
+    const result = normalize(raw, transcript);
+    return res.json({ ...result, transcript, urls: [] });
+  } catch (err) {
+    req.log.error({ err }, "voice-analyze failed");
+    return res.status(500).json({ error: "Failed to analyze audio. Please try again." });
+  }
+});
+
 app.post("/api/analyze", async (req: Request, res: Response) => {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   const category =

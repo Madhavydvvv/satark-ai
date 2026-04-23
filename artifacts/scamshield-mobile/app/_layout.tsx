@@ -15,8 +15,11 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ScansProvider } from "@/contexts/ScansContext";
+import { configureNotifications } from "@/lib/notifications";
+import "@/lib/backgroundScan";
 
 SplashScreen.preventAutoHideAsync();
+configureNotifications().catch(() => {});
 
 const queryClient = new QueryClient();
 
@@ -27,6 +30,14 @@ function RootLayoutNav() {
       <Stack.Screen
         name="detail"
         options={{ title: "Scan result", presentation: "card" }}
+      />
+      <Stack.Screen
+        name="voice"
+        options={{ title: "Voice scam check", presentation: "card" }}
+      />
+      <Stack.Screen
+        name="call-watch"
+        options={{ title: "Call Watch", presentation: "card" }}
       />
     </Stack>
   );

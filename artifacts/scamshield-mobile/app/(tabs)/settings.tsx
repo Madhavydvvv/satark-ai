@@ -6,7 +6,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Background } from "@/components/Background";
 import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
+import {
+  disableBackgroundScan,
+  enableBackgroundScan,
+  isBackgroundScanRegistered,
+} from "@/lib/backgroundScan";
 import { deviceLogsAvailable, requestPermissions } from "@/lib/deviceLogs";
+import { loadBgEnabled, setBgEnabled } from "@/lib/storage";
+import { useEffect } from "react";
 
 type Row = {
   icon: React.ComponentProps<typeof Feather>["name"];
@@ -42,8 +49,37 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { permissions, setPermissions, refreshItems, liveMode } = useScans();
   const [requesting, setRequesting] = useState(false);
+  const [bgOn, setBgOn] = useState(false);
 
   const isAndroid = Platform.OS === "android";
+
+  useEffect(() => {
+    (async () => {
+      const stored = await loadBgEnabled();
+      const registered = await isBackgroundScanRegistered();
+      setBgOn(stored && registered);
+    })();
+  }, []);
+
+  const handleBgToggle = async (next: boolean) => {
+    if (!isAndroid) {
+      Alert.alert("Android only", "Background SMS scanning requires Android.");
+      return;
+    }
+    if (next) {
+      const ok = await enableBackgroundScan();
+      if (ok) {
+        await setBgEnabled(true);
+        setBgOn(true);
+      } else {
+        Alert.alert("Couldn't enable", "Make sure SMS permission and notifications are allowed.");
+      }
+    } else {
+      await disableBackgroundScan();
+      await setBgEnabled(false);
+      setBgOn(false);
+    }
+  };
 
   const handleToggle = async (kind: "sms" | "calls") => {
     if (!isAndroid) {
@@ -94,16 +130,17 @@ export default function SettingsScreen() {
       onChange: () => handleToggle("calls"),
     },
     {
+      icon: "refresh-cw",
+      label: "Background auto-scan",
+      desc: isAndroid ? "Scan new SMS every ~15 min, notify on threats" : "Android only",
+      value: bgOn,
+      disabled: !isAndroid,
+      onChange: handleBgToggle,
+    },
+    {
       icon: "credit-card",
       label: "Monitor UPI requests",
       desc: "Warn before approving collect requests",
-      value: true,
-      disabled: true,
-    },
-    {
-      icon: "bell",
-      label: "Real-time notifications",
-      desc: "Pop a warning when a scam is detected",
       value: true,
       disabled: true,
     },
