@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Background } from "@/components/Background";
 import { useColors } from "@/hooks/useColors";
 import { spacing, type } from "@/constants/theme";
-import { loadHistory, type HistoryEntry } from "@/lib/storage";
+import { ensureDemoHistory, loadHistory, type HistoryEntry } from "@/lib/storage";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -28,7 +28,7 @@ export default function StatsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      loadHistory().then(setHistory);
+      ensureDemoHistory().then(() => loadHistory().then(setHistory));
     }, []),
   );
 
