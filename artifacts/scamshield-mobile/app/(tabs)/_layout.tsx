@@ -1,36 +1,11 @@
 import { BlurView } from "expo-blur";
-import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
-
-function NativeTabLayout() {
-  return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "shield", selected: "shield.fill" }} />
-        <Label>Scan</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="alerts">
-        <Icon sf={{ default: "bell", selected: "bell.fill" }} />
-        <Label>Alerts</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="stats">
-        <Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} />
-        <Label>Stats</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
-        <Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} />
-        <Label>Settings</Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
-  );
-}
 
 function ClassicTabLayout() {
   const colors = useColors();
@@ -42,23 +17,23 @@ function ClassicTabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.foreground,
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,
-        tabBarLabelStyle: { fontFamily: "Inter_500Medium", fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: "Inter_500Medium", fontSize: 10, letterSpacing: 0.1, marginTop: 2 },
         tabBarStyle: {
           position: "absolute",
-          backgroundColor: isIOS ? "transparent" : "#ffffff",
-          borderTopWidth: isWeb ? 1 : 0,
-          borderTopColor: colors.border,
+          backgroundColor: isIOS ? "transparent" : isDark ? "rgba(20,20,22,0.92)" : "rgba(255,255,255,0.92)",
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: colors.separator,
           elevation: 0,
           ...(isWeb ? { height: 84 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
-            <BlurView intensity={100} tint={isDark ? "dark" : "light"} style={StyleSheet.absoluteFill} />
+            <BlurView intensity={90} tint={isDark ? "dark" : "light"} style={StyleSheet.absoluteFill} />
           ) : isWeb ? (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: "#ffffff" }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? "rgba(20,20,22,0.92)" : "rgba(255,255,255,0.92)" }]} />
           ) : null,
       }}
     >
@@ -66,9 +41,9 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Scan",
-          tabBarIcon: ({ color }) =>
+          tabBarIcon: ({ color, focused }) =>
             isIOS ? (
-              <SymbolView name="shield" tintColor={color} size={24} />
+              <SymbolView name={focused ? "shield.fill" : "shield"} tintColor={color} size={24} />
             ) : (
               <Feather name="shield" size={22} color={color} />
             ),
@@ -78,9 +53,9 @@ function ClassicTabLayout() {
         name="alerts"
         options={{
           title: "Alerts",
-          tabBarIcon: ({ color }) =>
+          tabBarIcon: ({ color, focused }) =>
             isIOS ? (
-              <SymbolView name="bell" tintColor={color} size={24} />
+              <SymbolView name={focused ? "bell.fill" : "bell"} tintColor={color} size={24} />
             ) : (
               <Feather name="bell" size={22} color={color} />
             ),
@@ -90,9 +65,9 @@ function ClassicTabLayout() {
         name="stats"
         options={{
           title: "Stats",
-          tabBarIcon: ({ color }) =>
+          tabBarIcon: ({ color, focused }) =>
             isIOS ? (
-              <SymbolView name="chart.bar" tintColor={color} size={24} />
+              <SymbolView name={focused ? "chart.bar.fill" : "chart.bar"} tintColor={color} size={24} />
             ) : (
               <Feather name="bar-chart-2" size={22} color={color} />
             ),
@@ -102,9 +77,9 @@ function ClassicTabLayout() {
         name="settings"
         options={{
           title: "Settings",
-          tabBarIcon: ({ color }) =>
+          tabBarIcon: ({ color, focused }) =>
             isIOS ? (
-              <SymbolView name="gearshape" tintColor={color} size={24} />
+              <SymbolView name={focused ? "gearshape.fill" : "gearshape"} tintColor={color} size={24} />
             ) : (
               <Feather name="settings" size={22} color={color} />
             ),
@@ -115,8 +90,5 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout />;
-  }
   return <ClassicTabLayout />;
 }

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Background } from "@/components/Background";
 import { useColors } from "@/hooks/useColors";
+import { spacing, type } from "@/constants/theme";
 import { loadHistory, type HistoryEntry } from "@/lib/storage";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -60,40 +61,52 @@ export default function StatsScreen() {
     <Background>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + (Platform.OS === "web" ? 67 : 8),
-          paddingBottom: insets.bottom + (Platform.OS === "web" ? 100 : 96),
-          paddingHorizontal: 20,
+          paddingTop: insets.top + (Platform.OS === "web" ? 64 : 12),
+          paddingBottom: insets.bottom + (Platform.OS === "web" ? 100 : 110),
+          paddingHorizontal: spacing.xl,
         }}
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.title, { color: colors.foreground }]}>Stats</Text>
-        <Text style={[styles.sub, { color: colors.mutedForeground }]}>Last 7 days</Text>
+        <Text style={[type.largeTitle, { color: colors.foreground }]}>Stats</Text>
+        <Text style={[styles.kicker, { color: colors.mutedForeground }]}>Last 7 days</Text>
 
-        <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>Money you didn't lose (est.)</Text>
-          <Text style={[styles.heroValue, { color: colors.safe }]}>
+        <View style={[styles.heroCard, { backgroundColor: colors.card }]}>
+          <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>Money you didn't lose</Text>
+          <Text style={[styles.heroValue, { color: colors.foreground }]}>
             ₹{totals.moneySaved.toLocaleString("en-IN")}
           </Text>
-          <Text style={[styles.heroSub, { color: colors.mutedForeground }]}>
-            Sum of amounts mentioned in messages we flagged as scam or suspicious
-          </Text>
+          <View style={[styles.heroBadge, { backgroundColor: colors.safeBg }]}>
+            <View style={[styles.dot, { backgroundColor: colors.safe }]} />
+            <Text style={[styles.heroBadgeText, { color: colors.safe }]}>
+              Estimated from flagged messages
+            </Text>
+          </View>
         </View>
 
         <View style={styles.statRow}>
-          <StatCell label="Scams blocked" value={totals.scam} color={colors.scam} bg={colors.card} border={colors.border} fg={colors.foreground} muted={colors.mutedForeground} />
-          <StatCell label="Suspicious" value={totals.susp} color="#d97706" bg={colors.card} border={colors.border} fg={colors.foreground} muted={colors.mutedForeground} />
-          <StatCell label="Safe" value={totals.safe} color={colors.safe} bg={colors.card} border={colors.border} fg={colors.foreground} muted={colors.mutedForeground} />
+          <StatCell label="Scams" value={totals.scam} accent={colors.scam} bg={colors.card} fg={colors.foreground} muted={colors.mutedForeground} />
+          <StatCell label="Suspicious" value={totals.susp} accent={colors.suspicious} bg={colors.card} fg={colors.foreground} muted={colors.mutedForeground} />
+          <StatCell label="Safe" value={totals.safe} accent={colors.safe} bg={colors.card} fg={colors.foreground} muted={colors.mutedForeground} />
         </View>
 
-        <Text style={[styles.section, { color: colors.mutedForeground }]}>BY CATEGORY</Text>
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.section, { color: colors.mutedForeground }]}>By category</Text>
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
           {byCategory.length === 0 ? (
-            <Text style={[styles.empty, { color: colors.mutedForeground }]}>No threats this week. Stay safe!</Text>
+            <Text style={[styles.empty, { color: colors.mutedForeground }]}>No threats this week. Stay safe.</Text>
           ) : (
-            byCategory.map(([cat, n]) => (
-              <View key={cat} style={styles.catRow}>
+            byCategory.map(([cat, n], i) => (
+              <View
+                key={cat}
+                style={[
+                  styles.catRow,
+                  i < byCategory.length - 1 && { borderBottomColor: colors.separator, borderBottomWidth: StyleSheet.hairlineWidth },
+                ]}
+              >
                 <Text style={[styles.catLabel, { color: colors.foreground }]}>{cat}</Text>
-                <View style={[styles.barBg, { backgroundColor: colors.muted }]}>
-                  <View style={{ width: `${(n / maxCat) * 100}%`, height: "100%", backgroundColor: colors.primary, borderRadius: 4 }} />
+                <View style={styles.catBarWrap}>
+                  <View style={[styles.barBg, { backgroundColor: colors.muted }]}>
+                    <View style={{ width: `${(n / maxCat) * 100}%`, height: "100%", backgroundColor: colors.foreground, borderRadius: 4 }} />
+                  </View>
                 </View>
                 <Text style={[styles.catCount, { color: colors.mutedForeground }]}>{n}</Text>
               </View>
@@ -101,8 +114,8 @@ export default function StatsScreen() {
           )}
         </View>
 
-        <Text style={[styles.section, { color: colors.mutedForeground }]}>TOP SCAM SENDERS</Text>
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.section, { color: colors.mutedForeground }]}>Top scam senders</Text>
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
           {topSenders.length === 0 ? (
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>None — your inbox is clean.</Text>
           ) : (
@@ -111,10 +124,12 @@ export default function StatsScreen() {
                 key={sender}
                 style={[
                   styles.senderRow,
-                  i < topSenders.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
+                  i < topSenders.length - 1 && { borderBottomColor: colors.separator, borderBottomWidth: StyleSheet.hairlineWidth },
                 ]}
               >
-                <Feather name="alert-triangle" size={14} color={colors.scam} />
+                <View style={[styles.senderIcon, { backgroundColor: colors.scamBg }]}>
+                  <Feather name="alert-triangle" size={13} color={colors.scam} />
+                </View>
                 <Text style={[styles.senderText, { color: colors.foreground }]} numberOfLines={1}>{sender}</Text>
                 <View style={[styles.pill, { backgroundColor: colors.scamBg }]}>
                   <Text style={[styles.pillText, { color: colors.scam }]}>{n}×</Text>
@@ -128,37 +143,42 @@ export default function StatsScreen() {
   );
 }
 
-function StatCell({ label, value, color, bg, border, fg, muted }: {
-  label: string; value: number; color: string; bg: string; border: string; fg: string; muted: string;
+function StatCell({ label, value, accent, bg, fg, muted }: {
+  label: string; value: number; accent: string; bg: string; fg: string; muted: string;
 }) {
   return (
-    <View style={[styles.statCell, { backgroundColor: bg, borderColor: border }]}>
-      <Text style={[styles.statValue, { color }]}>{value}</Text>
+    <View style={[styles.statCell, { backgroundColor: bg }]}>
+      <View style={[styles.statDot, { backgroundColor: accent }]} />
+      <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
       <Text style={[styles.statLabel, { color: muted }]} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: "Inter_700Bold", fontSize: 26, letterSpacing: -0.4 },
-  sub: { fontFamily: "Inter_500Medium", fontSize: 12, marginTop: 2, marginBottom: 14 },
-  heroCard: { padding: 18, borderRadius: 18, borderWidth: 1, marginBottom: 12 },
-  heroLabel: { fontFamily: "Inter_500Medium", fontSize: 12 },
-  heroValue: { fontFamily: "Inter_700Bold", fontSize: 32, marginTop: 4, letterSpacing: -0.5 },
-  heroSub: { fontFamily: "Inter_400Regular", fontSize: 11, marginTop: 6, lineHeight: 16 },
-  statRow: { flexDirection: "row", gap: 8, marginBottom: 18 },
-  statCell: { flex: 1, padding: 12, borderRadius: 14, borderWidth: 1, alignItems: "center" },
-  statValue: { fontFamily: "Inter_700Bold", fontSize: 22 },
-  statLabel: { fontFamily: "Inter_500Medium", fontSize: 11, marginTop: 2 },
-  section: { fontFamily: "Inter_600SemiBold", fontSize: 11, letterSpacing: 0.6, marginBottom: 8, paddingHorizontal: 4 },
-  card: { borderRadius: 16, borderWidth: 1, padding: 12, marginBottom: 16 },
-  catRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
-  catLabel: { fontFamily: "Inter_600SemiBold", fontSize: 12, width: 70 },
-  barBg: { flex: 1, height: 8, borderRadius: 4, overflow: "hidden" },
-  catCount: { fontFamily: "Inter_500Medium", fontSize: 12, width: 22, textAlign: "right" },
-  senderRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
-  senderText: { flex: 1, fontFamily: "Inter_500Medium", fontSize: 13 },
+  kicker: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 2, marginBottom: spacing.lg },
+  heroCard: { padding: spacing.xl, borderRadius: 20, marginBottom: spacing.md },
+  heroLabel: { fontFamily: "Inter_500Medium", fontSize: 13 },
+  heroValue: { fontFamily: "Inter_700Bold", fontSize: 40, marginTop: 6, letterSpacing: -1 },
+  heroBadge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, marginTop: spacing.md },
+  heroBadgeText: { fontFamily: "Inter_500Medium", fontSize: 12 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  statRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.xl },
+  statCell: { flex: 1, padding: spacing.md, borderRadius: 16, alignItems: "flex-start" },
+  statDot: { width: 8, height: 8, borderRadius: 4, marginBottom: spacing.sm },
+  statValue: { fontFamily: "Inter_700Bold", fontSize: 26, letterSpacing: -0.5 },
+  statLabel: { fontFamily: "Inter_500Medium", fontSize: 12, marginTop: 2 },
+  section: { fontFamily: "Inter_500Medium", fontSize: 13, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: spacing.sm, paddingHorizontal: 4 },
+  card: { borderRadius: 16, paddingHorizontal: spacing.lg, marginBottom: spacing.xl },
+  catRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 12 },
+  catLabel: { fontFamily: "Inter_500Medium", fontSize: 14, width: 80 },
+  catBarWrap: { flex: 1 },
+  barBg: { height: 6, borderRadius: 3, overflow: "hidden" },
+  catCount: { fontFamily: "Inter_600SemiBold", fontSize: 13, width: 24, textAlign: "right" },
+  senderRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 12 },
+  senderIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  senderText: { flex: 1, fontFamily: "Inter_500Medium", fontSize: 14 },
   pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   pillText: { fontFamily: "Inter_600SemiBold", fontSize: 11 },
-  empty: { fontFamily: "Inter_400Regular", fontSize: 13, padding: 8, textAlign: "center" },
+  empty: { fontFamily: "Inter_400Regular", fontSize: 14, paddingVertical: spacing.lg, textAlign: "center" },
 });

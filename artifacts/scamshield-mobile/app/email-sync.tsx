@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleShe
 
 import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
+import { spacing } from "@/constants/theme";
 import { disconnectGoogle, getGoogleAuthUrl, getGoogleStatus, syncGmail, type GmailScanItem, type GoogleStatus } from "@/lib/api";
 
 export default function EmailSyncScreen() {
@@ -59,7 +60,7 @@ export default function EmailSyncScreen() {
   };
 
   const onDisconnect = async () => {
-    Alert.alert("Disconnect Gmail?", "Satark AI will stop reading your inbox.", [
+    Alert.alert("Disconnect Gmail?", "Satark will stop reading your inbox.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Disconnect",
@@ -75,18 +76,20 @@ export default function EmailSyncScreen() {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.foreground} />
       </View>
     );
   }
 
   if (status && !status.configured) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background, padding: 24 }]}>
-        <Feather name="alert-triangle" size={32} color={colors.scam} />
-        <Text style={[styles.title, { color: colors.foreground, marginTop: 12 }]}>Setup needed</Text>
-        <Text style={[styles.sub, { color: colors.mutedForeground, textAlign: "center", marginTop: 8 }]}>
-          Google OAuth isn't configured on the server. Add GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Replit Secrets, then come back.
+      <View style={[styles.center, { backgroundColor: colors.background, padding: spacing.xxl }]}>
+        <View style={[styles.heroIcon, { backgroundColor: colors.scamBg }]}>
+          <Feather name="alert-triangle" size={26} color={colors.scam} />
+        </View>
+        <Text style={[styles.bigTitle, { color: colors.foreground, marginTop: spacing.lg }]}>Setup needed</Text>
+        <Text style={[styles.bigSub, { color: colors.mutedForeground }]}>
+          Google OAuth isn't configured on the server.
         </Text>
       </View>
     );
@@ -94,21 +97,26 @@ export default function EmailSyncScreen() {
 
   if (status && !status.connected) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background, padding: 24 }]}>
-        <Feather name="mail" size={32} color={colors.primary} />
-        <Text style={[styles.title, { color: colors.foreground, marginTop: 12 }]}>Connect your Gmail</Text>
-        <Text style={[styles.sub, { color: colors.mutedForeground, textAlign: "center", marginTop: 8, marginBottom: 24 }]}>
-          Satark AI will read your inbox in read-only mode and flag scam emails — automatically, in the background.
+      <View style={[styles.center, { backgroundColor: colors.background, padding: spacing.xxl }]}>
+        <View style={[styles.heroIcon, { backgroundColor: colors.accent }]}>
+          <Feather name="mail" size={28} color={colors.foreground} />
+        </View>
+        <Text style={[styles.bigTitle, { color: colors.foreground, marginTop: spacing.lg }]}>Connect your Gmail</Text>
+        <Text style={[styles.bigSub, { color: colors.mutedForeground }]}>
+          Satark reads your inbox, flags scam emails, and notifies you — automatically, in the background.
         </Text>
         <Pressable
           onPress={onConnect}
-          style={({ pressed }) => [styles.cta, { backgroundColor: pressed ? colors.primary + "dd" : colors.primary }]}
+          style={({ pressed }) => [
+            styles.cta,
+            { backgroundColor: pressed ? colors.foreground + "dd" : colors.foreground },
+          ]}
         >
-          <Feather name="log-in" size={16} color="#fff" />
-          <Text style={styles.ctaText}>Sign in with Google</Text>
+          <Feather name="log-in" size={16} color={colors.background} />
+          <Text style={[styles.ctaText, { color: colors.background }]}>Sign in with Google</Text>
         </Pressable>
-        <Text style={[styles.fine, { color: colors.mutedForeground, marginTop: 16 }]}>
-          We never store your password. We use Google's OAuth and only request read-only access to Gmail.
+        <Text style={[styles.fine, { color: colors.mutedForeground }]}>
+          Read-only access via Google OAuth. We never store your password.
         </Text>
       </View>
     );
@@ -118,7 +126,7 @@ export default function EmailSyncScreen() {
     const meta = item.status === "SCAM"
       ? { bg: colors.scamBg, fg: colors.scam, label: "Scam" }
       : item.status === "SUSPICIOUS"
-      ? { bg: "#fef3c7", fg: "#d97706", label: "Suspicious" }
+      ? { bg: colors.suspiciousBg, fg: colors.suspicious, label: "Suspicious" }
       : { bg: colors.safeBg, fg: colors.safe, label: "Safe" };
     return (
       <Pressable
@@ -142,7 +150,10 @@ export default function EmailSyncScreen() {
             },
           });
         }}
-        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+        style={({ pressed }) => [
+          styles.row,
+          { backgroundColor: pressed ? colors.muted : colors.card },
+        ]}
       >
         <View style={{ flex: 1 }}>
           <Text style={[styles.subject, { color: colors.foreground }]} numberOfLines={1}>{item.subject || "(no subject)"}</Text>
@@ -150,6 +161,7 @@ export default function EmailSyncScreen() {
           <Text style={[styles.snippet, { color: colors.mutedForeground }]} numberOfLines={2}>{item.snippet}</Text>
         </View>
         <View style={[styles.pill, { backgroundColor: meta.bg }]}>
+          <View style={[styles.pillDot, { backgroundColor: meta.fg }]} />
           <Text style={[styles.pillText, { color: meta.fg }]}>{meta.label}</Text>
         </View>
       </Pressable>
@@ -162,40 +174,40 @@ export default function EmailSyncScreen() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: spacing.xl, gap: spacing.sm, paddingBottom: 40 }}
       data={items}
       keyExtractor={(i) => i.id}
       renderItem={renderItem}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.foreground} />}
       ListHeaderComponent={
-        <View style={{ marginBottom: 8, gap: 8 }}>
+        <View style={{ marginBottom: spacing.sm, gap: spacing.md }}>
           <Text style={[styles.title, { color: colors.foreground }]}>Today's inbox</Text>
-          <View style={[styles.connectedBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="check-circle" size={14} color={colors.safe} />
-            <Text style={{ flex: 1, color: colors.foreground, fontFamily: "Inter_500Medium", fontSize: 12 }} numberOfLines={1}>
+          <View style={[styles.connectedBar, { backgroundColor: colors.card }]}>
+            <View style={[styles.dot, { backgroundColor: colors.safe }]} />
+            <Text style={{ flex: 1, color: colors.foreground, fontFamily: "Inter_500Medium", fontSize: 13 }} numberOfLines={1}>
               {status?.email ?? "Connected"}
             </Text>
             <Pressable onPress={onDisconnect}>
-              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_500Medium", fontSize: 11 }}>Disconnect</Text>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_500Medium", fontSize: 12 }}>Disconnect</Text>
             </Pressable>
           </View>
           <Text style={[styles.sub, { color: colors.mutedForeground }]}>
-            {items.length} email{items.length === 1 ? "" : "s"} from the last 24h · {threats.length} flagged · {safe} safe
+            {items.length} email{items.length === 1 ? "" : "s"} · {threats.length} flagged · {safe} safe
           </Text>
           {error && (
-            <View style={[styles.banner, { backgroundColor: colors.scamBg, borderColor: colors.scam + "33" }]}>
+            <View style={[styles.banner, { backgroundColor: colors.scamBg }]}>
               <Text style={{ color: colors.scam, fontFamily: "Inter_500Medium", fontSize: 13 }}>{error}</Text>
             </View>
           )}
         </View>
       }
       ListEmptyComponent={
-        <View style={[styles.empty, { borderColor: colors.border }]}>
+        <View style={[styles.empty, { backgroundColor: colors.card }]}>
           <Feather name="inbox" size={28} color={colors.mutedForeground} />
-          <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 14, marginTop: 8 }}>
+          <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 15, marginTop: spacing.sm }}>
             {note ?? "No emails to scan"}
           </Text>
-          <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 4, textAlign: "center" }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 4, textAlign: "center" }}>
             Pull down to refresh once new mail arrives.
           </Text>
         </View>
@@ -206,18 +218,23 @@ export default function EmailSyncScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: "Inter_700Bold", fontSize: 22 },
-  sub: { fontFamily: "Inter_400Regular", fontSize: 12 },
-  cta: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 999 },
-  ctaText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 15 },
-  fine: { fontFamily: "Inter_400Regular", fontSize: 11, textAlign: "center", maxWidth: 280 },
-  connectedBar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
-  subject: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
-  from: { fontFamily: "Inter_400Regular", fontSize: 11, marginTop: 2 },
-  snippet: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 6, lineHeight: 17 },
-  pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  pillText: { fontFamily: "Inter_700Bold", fontSize: 11 },
-  banner: { padding: 10, borderRadius: 12, borderWidth: 1 },
-  empty: { padding: 24, borderRadius: 16, borderWidth: 1, borderStyle: "dashed", alignItems: "center" },
+  heroIcon: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center" },
+  bigTitle: { fontFamily: "Inter_700Bold", fontSize: 24, letterSpacing: -0.4 },
+  bigSub: { fontFamily: "Inter_400Regular", fontSize: 15, textAlign: "center", marginTop: spacing.sm, marginBottom: spacing.xl, lineHeight: 21, maxWidth: 300 },
+  title: { fontFamily: "Inter_700Bold", fontSize: 28, letterSpacing: -0.5 },
+  sub: { fontFamily: "Inter_400Regular", fontSize: 13 },
+  cta: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 999 },
+  ctaText: { fontFamily: "Inter_600SemiBold", fontSize: 15, letterSpacing: -0.2 },
+  fine: { fontFamily: "Inter_400Regular", fontSize: 12, textAlign: "center", maxWidth: 280, marginTop: spacing.lg },
+  connectedBar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: spacing.md, paddingVertical: 12, borderRadius: 12 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, padding: spacing.md, borderRadius: 14 },
+  subject: { fontFamily: "Inter_600SemiBold", fontSize: 15, letterSpacing: -0.2 },
+  from: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 2 },
+  snippet: { fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 6, lineHeight: 18 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  pillDot: { width: 6, height: 6, borderRadius: 3 },
+  pillText: { fontFamily: "Inter_600SemiBold", fontSize: 11 },
+  banner: { padding: spacing.md, borderRadius: 12 },
+  empty: { padding: spacing.xxl, borderRadius: 18, alignItems: "center" },
 });

@@ -1,45 +1,87 @@
 const colors = {
   light: {
-    text: "#0f172a",
-    tint: "#2563eb",
+    text: "#0a0a0a",
+    tint: "#0a0a0a",
 
-    background: "#eaf2ff",
-    backgroundTop: "#dfeaff",
-    backgroundBottom: "#f4f8ff",
+    background: "#f2f2f7",
+    backgroundTop: "#f2f2f7",
+    backgroundBottom: "#f2f2f7",
 
-    foreground: "#0b1220",
+    foreground: "#0a0a0a",
 
     card: "#ffffff",
-    cardForeground: "#0b1220",
+    cardForeground: "#0a0a0a",
 
-    primary: "#2563eb",
+    primary: "#0a0a0a",
     primaryForeground: "#ffffff",
 
-    secondary: "#eaf2ff",
-    secondaryForeground: "#1e3a8a",
+    secondary: "#f2f2f7",
+    secondaryForeground: "#1c1c1e",
 
-    muted: "#f1f5f9",
-    mutedForeground: "#64748b",
+    muted: "#f2f2f7",
+    mutedForeground: "#8a8a8e",
 
-    accent: "#dbeafe",
-    accentForeground: "#1e40af",
+    accent: "#eef0f5",
+    accentForeground: "#0a0a0a",
 
-    destructive: "#ef4444",
+    destructive: "#ff3b30",
     destructiveForeground: "#ffffff",
 
-    border: "#e6eefc",
-    input: "#e6eefc",
+    border: "#e5e5ea",
+    separator: "#e5e5ea",
+    input: "#e5e5ea",
 
-    safe: "#10b981",
-    safeBg: "#ecfdf5",
-    suspicious: "#f59e0b",
-    suspiciousBg: "#fef3c7",
-    scam: "#ef4444",
-    scamBg: "#fee2e2",
+    safe: "#1f8c4a",
+    safeBg: "#e8f5ec",
+    suspicious: "#c47b00",
+    suspiciousBg: "#fdf1d8",
+    scam: "#d23021",
+    scamBg: "#fce9e7",
 
-    track: "#dbe6ff",
+    track: "#e5e5ea",
   },
-  radius: 16,
+  dark: {
+    text: "#ffffff",
+    tint: "#ffffff",
+
+    background: "#000000",
+    backgroundTop: "#000000",
+    backgroundBottom: "#000000",
+
+    foreground: "#ffffff",
+
+    card: "#1c1c1e",
+    cardForeground: "#ffffff",
+
+    primary: "#ffffff",
+    primaryForeground: "#0a0a0a",
+
+    secondary: "#1c1c1e",
+    secondaryForeground: "#ffffff",
+
+    muted: "#1c1c1e",
+    mutedForeground: "#98989f",
+
+    accent: "#2c2c2e",
+    accentForeground: "#ffffff",
+
+    destructive: "#ff453a",
+    destructiveForeground: "#ffffff",
+
+    border: "#2c2c2e",
+    separator: "#2c2c2e",
+    input: "#2c2c2e",
+
+    safe: "#30d158",
+    safeBg: "rgba(48,209,88,0.15)",
+    suspicious: "#ff9f0a",
+    suspiciousBg: "rgba(255,159,10,0.15)",
+    scam: "#ff453a",
+    scamBg: "rgba(255,69,58,0.15)",
+
+    track: "#2c2c2e",
+  },
+  radius: 14,
 };
 
 export default colors;

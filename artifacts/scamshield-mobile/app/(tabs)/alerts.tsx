@@ -9,6 +9,7 @@ import { SourceIcon } from "@/components/SourceIcon";
 import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
 import { timeAgo } from "@/lib/format";
+import { spacing, type } from "@/constants/theme";
 import type { AnalyzeStatus } from "@/lib/api";
 
 type FilterKey = "all" | "high" | "medium" | "low";
@@ -22,22 +23,22 @@ function riskBucket(status?: AnalyzeStatus, confidence?: number): "high" | "medi
 
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "all", label: "All" },
-  { key: "high", label: "High Risk" },
-  { key: "medium", label: "Medium Risk" },
+  { key: "high", label: "High" },
+  { key: "medium", label: "Medium" },
   { key: "low", label: "Low" },
 ];
-
-const RISK_META = {
-  high: { label: "High Risk", bg: "#fee2e2", fg: "#dc2626" },
-  medium: { label: "Medium Risk", bg: "#fef3c7", fg: "#d97706" },
-  low: { label: "Low", bg: "#dcfce7", fg: "#16a34a" },
-};
 
 export default function AlertsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { scans, scanMany, scanning, items } = useScans();
   const [filter, setFilter] = useState<FilterKey>("all");
+
+  const RISK_META = {
+    high: { bg: colors.scamBg, fg: colors.scam, label: "High" },
+    medium: { bg: colors.suspiciousBg, fg: colors.suspicious, label: "Medium" },
+    low: { bg: colors.safeBg, fg: colors.safe, label: "Low" },
+  };
 
   const alerts = useMemo(() => {
     return items
@@ -61,31 +62,31 @@ export default function AlertsScreen() {
     return n;
   }, [scans, items]);
 
-  const handleScan = () =>
-    scanMany(items.map((m) => ({ id: m.id, text: m.text, category: m.category })));
+  const handleScan = () => scanMany(items.map((m) => ({ id: m.id, text: m.text, category: m.category })));
 
   return (
     <Background>
       <View
         style={{
-          paddingTop: insets.top + (Platform.OS === "web" ? 67 : 8),
-          paddingHorizontal: 20,
-          paddingBottom: 8,
+          paddingTop: insets.top + (Platform.OS === "web" ? 64 : 12),
+          paddingHorizontal: spacing.xl,
+          paddingBottom: spacing.sm,
         }}
       >
         <View style={styles.headerRow}>
           <View>
-            <Text style={[styles.headerTitle, { color: colors.foreground }]}>Alerts</Text>
-            {totalThreats > 0 && (
-              <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-                {totalThreats} active threat{totalThreats === 1 ? "" : "s"}
-              </Text>
-            )}
+            <Text style={[type.largeTitle, { color: colors.foreground }]}>Alerts</Text>
+            <Text style={[styles.kicker, { color: colors.mutedForeground }]}>
+              {totalThreats === 0 ? "No active threats" : `${totalThreats} active threat${totalThreats === 1 ? "" : "s"}`}
+            </Text>
           </View>
           <Pressable
             onPress={handleScan}
             disabled={scanning}
-            style={[styles.bell, { backgroundColor: colors.card, borderColor: colors.border, opacity: scanning ? 0.6 : 1 }]}
+            style={({ pressed }) => [
+              styles.iconBtn,
+              { backgroundColor: pressed ? colors.muted : colors.card, opacity: scanning ? 0.5 : 1 },
+            ]}
           >
             <Feather name={scanning ? "loader" : "refresh-cw"} size={18} color={colors.foreground} />
           </Pressable>
@@ -101,15 +102,14 @@ export default function AlertsScreen() {
                 style={[
                   styles.filter,
                   {
-                    backgroundColor: active ? colors.primary : colors.card,
-                    borderColor: active ? colors.primary : colors.border,
+                    backgroundColor: active ? colors.foreground : colors.card,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.filterText,
-                    { color: active ? colors.primaryForeground : colors.foreground },
+                    { color: active ? colors.background : colors.foreground },
                   ]}
                 >
                   {f.label}
@@ -124,20 +124,22 @@ export default function AlertsScreen() {
         data={alerts}
         keyExtractor={(x) => x.item.id}
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 4,
-          paddingBottom: insets.bottom + (Platform.OS === "web" ? 100 : 96),
+          paddingHorizontal: spacing.xl,
+          paddingTop: spacing.sm,
+          paddingBottom: insets.bottom + (Platform.OS === "web" ? 100 : 110),
         }}
-        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         ListEmptyComponent={
-          <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="shield" size={28} color={colors.safe} />
+          <View style={[styles.emptyCard, { backgroundColor: colors.card }]}>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.safeBg }]}>
+              <Feather name="shield" size={22} color={colors.safe} />
+            </View>
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {Object.keys(scans).length === 0 ? "No scans yet" : "No alerts in this view"}
+              {Object.keys(scans).length === 0 ? "No scans yet" : "Nothing to show"}
             </Text>
             <Text style={[styles.emptyDesc, { color: colors.mutedForeground }]}>
               {Object.keys(scans).length === 0
-                ? "Run a scan from the Scan tab to surface threats."
+                ? "Run a scan from the home tab to surface threats."
                 : "Try a different filter to see other alerts."}
             </Text>
           </View>
@@ -146,25 +148,28 @@ export default function AlertsScreen() {
           const meta = RISK_META[row.bucket as "high" | "medium" | "low"];
           return (
             <Pressable
-              onPress={() => router.push({ pathname: "/detail", params: { id: row.item.id, text: row.item.text, sender: row.item.title, category: row.item.category } })}
+              onPress={() =>
+                router.push({
+                  pathname: "/detail",
+                  params: { id: row.item.id, text: row.item.text, sender: row.item.title, category: row.item.category },
+                })
+              }
               style={({ pressed }) => [
                 styles.alertCard,
-                {
-                  backgroundColor: pressed ? colors.muted : colors.card,
-                  borderColor: colors.border,
-                },
+                { backgroundColor: pressed ? colors.muted : colors.card },
               ]}
             >
               <SourceIcon source={row.item.source} size={44} />
               <View style={styles.alertBody}>
                 <Text style={[styles.alertTitle, { color: colors.foreground }]} numberOfLines={1}>
-                  {row.item.source === "SMS" ? "Suspicious SMS" : row.item.source === "CALL" ? "Suspicious Call" : "Suspicious UPI Request"}
+                  {row.item.title}
                 </Text>
                 <Text style={[styles.alertMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-                  {row.item.title} · {timeAgo(row.scan?.scannedAt)}
+                  {row.item.subtitle ?? row.item.source} · {timeAgo(row.scan?.scannedAt)}
                 </Text>
               </View>
               <View style={[styles.riskPill, { backgroundColor: meta.bg }]}>
+                <View style={[styles.riskDot, { backgroundColor: meta.fg }]} />
                 <Text style={[styles.riskPillText, { color: meta.fg }]}>{meta.label}</Text>
               </View>
             </Pressable>
@@ -176,72 +181,21 @@ export default function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 26,
-    letterSpacing: -0.4,
-  },
-  headerSub: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    marginTop: 2,
-  },
-  bell: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
-  filtersRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 14,
-    marginBottom: 4,
-  },
-  filter: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  filterText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 12,
-  },
-  alertCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  kicker: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 2 },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  filtersRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.xs },
+  filter: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
+  filterText: { fontFamily: "Inter_600SemiBold", fontSize: 13, letterSpacing: -0.1 },
+  alertCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: 16 },
   alertBody: { flex: 1 },
-  alertTitle: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  alertTitle: { fontFamily: "Inter_600SemiBold", fontSize: 15, letterSpacing: -0.2 },
   alertMeta: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 2 },
-  riskPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  riskPillText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 11,
-  },
-  emptyCard: {
-    alignItems: "center",
-    padding: 28,
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 8,
-  },
-  emptyTitle: { fontFamily: "Inter_600SemiBold", fontSize: 15 },
-  emptyDesc: { fontFamily: "Inter_400Regular", fontSize: 13, textAlign: "center" },
+  riskPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  riskDot: { width: 6, height: 6, borderRadius: 3 },
+  riskPillText: { fontFamily: "Inter_600SemiBold", fontSize: 11 },
+  emptyCard: { alignItems: "center", padding: spacing.xxl, borderRadius: 18, gap: spacing.sm, marginTop: spacing.xl },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  emptyTitle: { fontFamily: "Inter_600SemiBold", fontSize: 17, letterSpacing: -0.2 },
+  emptyDesc: { fontFamily: "Inter_400Regular", fontSize: 14, textAlign: "center", lineHeight: 19 },
 });

@@ -1,17 +1,32 @@
 import { Feather } from "@expo/vector-icons";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, useColorScheme } from "react-native";
 
 type Source = "SMS" | "CALL" | "UPI" | "EMAIL";
 
-const META: Record<Source, { bg: string; fg: string; icon: React.ComponentProps<typeof Feather>["name"] }> = {
-  SMS: { bg: "#ede9fe", fg: "#7c3aed", icon: "message-circle" },
-  CALL: { bg: "#dcfce7", fg: "#16a34a", icon: "phone" },
-  UPI: { bg: "#fee2e2", fg: "#dc2626", icon: "credit-card" },
-  EMAIL: { bg: "#dbeafe", fg: "#2563eb", icon: "mail" },
+const ICONS: Record<Source, React.ComponentProps<typeof Feather>["name"]> = {
+  SMS: "message-circle",
+  CALL: "phone",
+  UPI: "credit-card",
+  EMAIL: "mail",
+};
+
+const LIGHT: Record<Source, { bg: string; fg: string }> = {
+  SMS: { bg: "#eef0f5", fg: "#1c1c1e" },
+  CALL: { bg: "#eef0f5", fg: "#1c1c1e" },
+  UPI: { bg: "#eef0f5", fg: "#1c1c1e" },
+  EMAIL: { bg: "#eef0f5", fg: "#1c1c1e" },
+};
+
+const DARK: Record<Source, { bg: string; fg: string }> = {
+  SMS: { bg: "#2c2c2e", fg: "#ffffff" },
+  CALL: { bg: "#2c2c2e", fg: "#ffffff" },
+  UPI: { bg: "#2c2c2e", fg: "#ffffff" },
+  EMAIL: { bg: "#2c2c2e", fg: "#ffffff" },
 };
 
 export function SourceIcon({ source, size = 40 }: { source: Source; size?: number }) {
-  const meta = META[source];
+  const scheme = useColorScheme();
+  const meta = (scheme === "dark" ? DARK : LIGHT)[source];
   return (
     <View
       style={[
@@ -19,12 +34,12 @@ export function SourceIcon({ source, size = 40 }: { source: Source; size?: numbe
         {
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: size * 0.32,
           backgroundColor: meta.bg,
         },
       ]}
     >
-      <Feather name={meta.icon} size={Math.round(size * 0.45)} color={meta.fg} />
+      <Feather name={ICONS[source]} size={Math.round(size * 0.42)} color={meta.fg} />
     </View>
   );
 }

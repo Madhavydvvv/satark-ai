@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleShe
 
 import { useScans } from "@/contexts/ScansContext";
 import { useColors } from "@/hooks/useColors";
+import { spacing } from "@/constants/theme";
 import { listForwarded, type ForwardedItem } from "@/lib/api";
 
 const FORWARD_ADDRESS = process.env.EXPO_PUBLIC_FORWARD_ADDRESS ?? "scan@your-domain.com";
@@ -51,7 +52,7 @@ export default function EmailInboxScreen() {
     const meta = item.status === "SCAM"
       ? { bg: colors.scamBg, fg: colors.scam, label: "Scam" }
       : item.status === "SUSPICIOUS"
-      ? { bg: "#fef3c7", fg: "#d97706", label: "Suspicious" }
+      ? { bg: colors.suspiciousBg, fg: colors.suspicious, label: "Suspicious" }
       : { bg: colors.safeBg, fg: colors.safe, label: "Safe" };
     return (
       <Pressable
@@ -75,7 +76,7 @@ export default function EmailInboxScreen() {
             },
           });
         }}
-        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.muted : colors.card }]}
       >
         <View style={{ flex: 1 }}>
           <Text style={[styles.subject, { color: colors.foreground }]} numberOfLines={1}>{item.subject || "(no subject)"}</Text>
@@ -83,6 +84,7 @@ export default function EmailInboxScreen() {
           <Text style={[styles.snippet, { color: colors.mutedForeground }]} numberOfLines={2}>{item.preview}</Text>
         </View>
         <View style={[styles.pill, { backgroundColor: meta.bg }]}>
+          <View style={[styles.pillDot, { backgroundColor: meta.fg }]} />
           <Text style={[styles.pillText, { color: meta.fg }]}>{meta.label}</Text>
         </View>
       </Pressable>
@@ -92,7 +94,7 @@ export default function EmailInboxScreen() {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.foreground} />
       </View>
     );
   }
@@ -100,53 +102,47 @@ export default function EmailInboxScreen() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: spacing.xl, gap: spacing.sm, paddingBottom: 40 }}
       data={items}
       keyExtractor={(i) => i.id}
       renderItem={renderItem}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.foreground} />}
       ListHeaderComponent={
-        <View style={{ gap: 10, marginBottom: 6 }}>
+        <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
           <Text style={[styles.title, { color: colors.foreground }]}>Forwarded inbox</Text>
           <Text style={[styles.sub, { color: colors.mutedForeground }]}>
-            Forward any suspicious email to the address below — we'll scan it instantly and show the verdict here.
+            Forward any suspicious email to the address below. We'll scan it instantly and show the verdict here.
           </Text>
           <Pressable
             onPress={copyAddress}
-            style={({ pressed }) => [styles.addressCard, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+            style={({ pressed }) => [styles.addressCard, { backgroundColor: pressed ? colors.muted : colors.card }]}
           >
             <View style={{ flex: 1 }}>
-              <Text style={[styles.addressLabel, { color: colors.mutedForeground }]}>FORWARD TO</Text>
+              <Text style={[styles.addressLabel, { color: colors.mutedForeground }]}>Forward to</Text>
               <Text style={[styles.address, { color: colors.foreground }]} numberOfLines={1}>{FORWARD_ADDRESS}</Text>
             </View>
-            <Feather name="copy" size={16} color={colors.primary} />
+            <Feather name="copy" size={16} color={colors.foreground} />
           </Pressable>
-          <View style={[styles.setupCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.setupCard, { backgroundColor: colors.card }]}>
             <Text style={[styles.setupTitle, { color: colors.foreground }]}>One-time setup</Text>
-            <Text style={[styles.setupStep, { color: colors.mutedForeground }]}>
-              1. In Gmail open Settings → Filters → Create new
-            </Text>
-            <Text style={[styles.setupStep, { color: colors.mutedForeground }]}>
-              2. Match keywords like &quot;OTP&quot;, &quot;KYC&quot;, &quot;refund&quot;, &quot;winner&quot;, &quot;suspended&quot;
-            </Text>
-            <Text style={[styles.setupStep, { color: colors.mutedForeground }]}>
-              3. Set action: Forward to → {FORWARD_ADDRESS}
-            </Text>
+            <Text style={[styles.setupStep, { color: colors.mutedForeground }]}>1. In Gmail open Settings → Filters → Create new</Text>
+            <Text style={[styles.setupStep, { color: colors.mutedForeground }]}>2. Match keywords like &quot;OTP&quot;, &quot;KYC&quot;, &quot;refund&quot;, &quot;winner&quot;, &quot;suspended&quot;</Text>
+            <Text style={[styles.setupStep, { color: colors.mutedForeground }]}>3. Set action: Forward to → {FORWARD_ADDRESS}</Text>
           </View>
           {error && (
-            <View style={[styles.banner, { backgroundColor: colors.scamBg, borderColor: colors.scam + "33" }]}>
+            <View style={[styles.banner, { backgroundColor: colors.scamBg }]}>
               <Text style={{ color: colors.scam, fontFamily: "Inter_500Medium", fontSize: 13 }}>{error}</Text>
             </View>
           )}
         </View>
       }
       ListEmptyComponent={
-        <View style={[styles.empty, { borderColor: colors.border }]}>
+        <View style={[styles.empty, { backgroundColor: colors.card }]}>
           <Feather name="mail" size={28} color={colors.mutedForeground} />
-          <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 14, marginTop: 8 }}>
+          <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 15, marginTop: spacing.sm }}>
             No forwarded emails yet
           </Text>
-          <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 4, textAlign: "center" }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 4, textAlign: "center" }}>
             Forward an email to the address above to test it.
           </Text>
         </View>
@@ -157,20 +153,21 @@ export default function EmailInboxScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: "Inter_700Bold", fontSize: 22 },
-  sub: { fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19 },
-  addressCard: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 14, borderWidth: 1 },
-  addressLabel: { fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 0.6 },
-  address: { fontFamily: "Inter_700Bold", fontSize: 14, marginTop: 2 },
-  setupCard: { padding: 12, borderRadius: 12, borderWidth: 1, gap: 4 },
-  setupTitle: { fontFamily: "Inter_600SemiBold", fontSize: 13, marginBottom: 4 },
-  setupStep: { fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18 },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
-  subject: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
-  from: { fontFamily: "Inter_400Regular", fontSize: 11, marginTop: 2 },
-  snippet: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 6, lineHeight: 17 },
-  pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  pillText: { fontFamily: "Inter_700Bold", fontSize: 11 },
-  banner: { padding: 10, borderRadius: 12, borderWidth: 1 },
-  empty: { padding: 24, borderRadius: 16, borderWidth: 1, borderStyle: "dashed", alignItems: "center" },
+  title: { fontFamily: "Inter_700Bold", fontSize: 28, letterSpacing: -0.5 },
+  sub: { fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 20 },
+  addressCard: { flexDirection: "row", alignItems: "center", gap: 10, padding: spacing.lg, borderRadius: 14 },
+  addressLabel: { fontFamily: "Inter_500Medium", fontSize: 12, letterSpacing: 0.3, textTransform: "uppercase" },
+  address: { fontFamily: "Inter_700Bold", fontSize: 15, marginTop: 4, letterSpacing: -0.2 },
+  setupCard: { padding: spacing.md, borderRadius: 14, gap: 6 },
+  setupTitle: { fontFamily: "Inter_600SemiBold", fontSize: 14, marginBottom: 4 },
+  setupStep: { fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 18 },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, padding: spacing.md, borderRadius: 14 },
+  subject: { fontFamily: "Inter_600SemiBold", fontSize: 15, letterSpacing: -0.2 },
+  from: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 2 },
+  snippet: { fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 6, lineHeight: 18 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  pillDot: { width: 6, height: 6, borderRadius: 3 },
+  pillText: { fontFamily: "Inter_600SemiBold", fontSize: 11 },
+  banner: { padding: spacing.md, borderRadius: 12 },
+  empty: { padding: spacing.xxl, borderRadius: 18, alignItems: "center" },
 });
