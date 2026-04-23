@@ -32,10 +32,6 @@ function RootLayoutNav() {
         options={{ title: "Scan result", presentation: "card" }}
       />
       <Stack.Screen
-        name="voice"
-        options={{ title: "Voice scam check", presentation: "card" }}
-      />
-      <Stack.Screen
         name="call-watch"
         options={{ title: "Call Watch", presentation: "card" }}
       />

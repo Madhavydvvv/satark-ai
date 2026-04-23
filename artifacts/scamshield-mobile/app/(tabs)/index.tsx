@@ -82,24 +82,19 @@ export default function ScanScreen() {
           />
         </View>
 
-        <View style={styles.quickRow}>
-          <Pressable
-            onPress={() => router.push("/voice")}
-            style={({ pressed }) => [styles.quickCard, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
-          >
-            <Feather name="mic" size={18} color={colors.primary} />
-            <Text style={[styles.quickTitle, { color: colors.foreground }]}>Voice scam check</Text>
-            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Record & analyze a call</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push("/call-watch")}
-            style={({ pressed }) => [styles.quickCard, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
-          >
+        <Pressable
+          onPress={() => router.push("/call-watch")}
+          style={({ pressed }) => [styles.quickFull, { backgroundColor: pressed ? colors.muted : colors.card, borderColor: colors.border }]}
+        >
+          <View style={[styles.quickIcon, { backgroundColor: colors.primary + "15" }]}>
             <Feather name="phone-incoming" size={18} color={colors.primary} />
-            <Text style={[styles.quickTitle, { color: colors.foreground }]}>Call Watch</Text>
-            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Verify your last call</Text>
-          </Pressable>
-        </View>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.quickTitle, { color: colors.foreground, marginTop: 0 }]}>Call Watch</Text>
+            <Text style={[styles.quickSub, { color: colors.mutedForeground }]}>Verify your most recent incoming call</Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+        </Pressable>
 
         <View style={[styles.statsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.statsRow}>
@@ -235,18 +230,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginVertical: 12,
   },
-  quickRow: {
+  quickFull: {
     flexDirection: "row",
-    gap: 10,
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
     marginTop: 14,
     marginBottom: 4,
   },
-  quickCard: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 4,
+  quickIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   quickTitle: {
     fontFamily: "Inter_600SemiBold",

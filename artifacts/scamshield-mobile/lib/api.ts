@@ -32,17 +32,3 @@ export async function analyze(text: string, category = "AUTO"): Promise<AnalyzeR
   return data as AnalyzeResult;
 }
 
-export type VoiceAnalyzeResult = AnalyzeResult & { transcript: string };
-
-export async function analyzeVoice(audioBase64: string, mimeType = "audio/m4a"): Promise<VoiceAnalyzeResult> {
-  const resp = await fetch(`${API_BASE}/voice-analyze`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ audioBase64, mimeType }),
-  });
-  const data = await resp.json();
-  if (!resp.ok) {
-    throw new Error(data?.error ?? `Voice analyze failed (${resp.status})`);
-  }
-  return data as VoiceAnalyzeResult;
-}
