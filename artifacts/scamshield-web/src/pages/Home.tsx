@@ -29,6 +29,7 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
+import { OtpSafetyBanner } from "@/components/OtpSafetyBanner";
 
 const API_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api`;
 
@@ -243,6 +244,8 @@ export default function Home() {
             🇮🇳 Indians lost ₹11,333 crore to cyber fraud in 2024
           </div>
         </header>
+
+        <OtpSafetyBanner />
 
         <Card className="shadow-sm" data-testid="card-paste">
           <CardContent className="p-4 sm:p-6">
