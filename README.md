@@ -19,15 +19,63 @@ Scam messages in India often use urgency, fear and familiar names — fake bank/
 - Sample scam messages shared in issues must be anonymised: remove names, phone numbers, account details and real links' tracking tokens.
 
 ## Getting started
-This repository is a TypeScript/pnpm workspace.
+This repository is a TypeScript monorepo managed with pnpm workspaces.
 
+| Folder | What it is |
+|---|---|
+| `artifacts/scamshield-web` | React + Vite web app (paste a message, get a risk explanation) |
+| `artifacts/api-server` | Express API used by the web and mobile apps |
+| `artifacts/scamshield-mobile` | Expo (React Native) app |
+| `artifacts/mockup-sandbox` | Vite sandbox for UI mockups |
+| `lib/*` | Shared packages: API spec, generated client and Zod schemas, database schema |
+
+### Requirements
+- **Node.js 24** (the version the project is developed on).
+- **pnpm 10.** Install it with `npm install -g pnpm`, or run commands as `npx pnpm@10 ...`. npm and yarn are blocked by a `preinstall` check, so `npm install` will fail with "Use pnpm instead".
+
+### Install and check
 ```bash
 pnpm install
-# Check the scripts in package.json for the current dev/build/test commands
-pnpm run
+pnpm run typecheck   # type-checks the shared libs and every app
+pnpm run build       # typecheck, then build every package
 ```
 
-Exact run commands will be documented here once the consolidated repository layout is finalised.
+There is **no test runner yet**: `typecheck` and `build` are the only checks. Adding tests is on the roadmap.
+
+### Run the web app
+The web app needs `PORT` and `BASE_PATH`; without them Vite stops with "PORT environment variable is required".
+
+```bash
+cd artifacts/scamshield-web
+PORT=5173 BASE_PATH=/ pnpm run dev
+```
+
+Then open http://localhost:5173.
+
+### Run the API server
+```bash
+cd artifacts/api-server
+PORT=8080 pnpm run dev
+```
+
+Check it is up with `curl http://localhost:8080/api/healthz`, which returns `{"status":"ok"}`. The server starts without any keys, but some features need these environment variables:
+
+| Variable | Needed for |
+|---|---|
+| `AI_INTEGRATIONS_GEMINI_BASE_URL`, `AI_INTEGRATIONS_GEMINI_API_KEY` | `/api/analyze` (the server logs a warning and this endpoint fails without them) |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | Link reputation checks |
+| `INBOUND_WEBHOOK_SECRET` | The inbound email webhook |
+| `DATABASE_URL` | Only for `pnpm --filter @workspace/db run push` (database schema changes) |
+
+Never commit real keys. Use your own test keys in your shell or a local `.env` that stays out of git.
+
+### Known limitation: macOS
+`pnpm-workspace.yaml` removes the macOS (and Windows) native builds of rollup, lightningcss and Tailwind's oxide, because the project is hosted on Linux x64. On a Mac this means:
+
+- `pnpm install`, `pnpm run typecheck` and the API server work.
+- The web app's `pnpm run dev` and `pnpm run build` fail with `Cannot find module @rollup/rollup-darwin-arm64`.
+
+For now, use Linux (or WSL, a Linux container or a cloud dev environment) to run the web app. Please don't change the overrides in a docs or feature PR; open an issue if you want to discuss supporting macOS.
 
 ## Contributing
 Contributions are welcome — code, tests, Hindi translations, scam-pattern examples (anonymised), documentation and accessibility fixes. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues labelled `good first issue`.
