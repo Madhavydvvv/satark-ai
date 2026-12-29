@@ -250,11 +250,11 @@ export default function Home() {
         <Card className="shadow-sm" data-testid="card-paste">
           <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <label className="text-sm font-medium text-slate-700">
+              <label htmlFor="message-input" className="text-sm font-medium text-slate-700">
                 Paste a message, link, UPI ID, or email
               </label>
               <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
-                <SelectTrigger className="w-full sm:w-48" data-testid="select-category">
+                <SelectTrigger aria-label="Message category" className="w-full sm:w-48" data-testid="select-category">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -267,6 +267,8 @@ export default function Home() {
               </Select>
             </div>
             <Textarea
+              id="message-input"
+              aria-describedby="message-char-count"
               value={text}
               onChange={(e) => setText(e.target.value.slice(0, 5000))}
               placeholder="Hi, I sent you ₹5,000 by mistake on PhonePe. Please approve this collect request and enter your UPI PIN to receive the refund…"
@@ -275,12 +277,13 @@ export default function Home() {
               data-testid="textarea-input"
             />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-slate-500">
+              <span id="message-char-count" className="text-xs text-slate-500">
                 {text.length}/5000 characters
               </span>
               <Button
                 onClick={() => runAnalyze(text, category)}
                 disabled={loading || !text.trim()}
+                aria-busy={loading}
                 size="lg"
                 className="min-w-[160px]"
                 data-testid="button-analyze"
@@ -309,7 +312,7 @@ export default function Home() {
                       onClick={() => handleExampleClick(ex)}
                       disabled={loading}
                       data-testid={`chip-${ex.id}`}
-                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 disabled:opacity-50"
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 disabled:opacity-50"
                     >
                       {ex.label}
                     </button>
@@ -321,13 +324,16 @@ export default function Home() {
         </Card>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" data-testid="error-message">
+          <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" data-testid="error-message">
             {error}
           </div>
         )}
 
         {result && meta && StatusIcon && (
           <div ref={resultRef} className="mt-6 space-y-4" data-testid="result-card">
+            <p role="status" className="sr-only">
+              Result: {meta.label}. Confidence {result.confidence}.
+            </p>
             <Card className={`border-2 ${meta.classes}`}>
               <CardContent className="p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
